@@ -27,13 +27,13 @@ for c in $CASES; do
   java -cp "$CP" org.geoframe.whetgeo1d.core.snowsoil.fidelity.GeotopForcingFiles "$g/forcing.properties"
   [ -n "${FORCING_ONLY:-}" ] && continue
   log="$CASE/output/$c${LABEL:+_$LABEL}.log"
-  start=$(date +%s.%N)
+  start=$SECONDS
   # oms-3.5.12.jar first: hm-gears carries an incompatible copy of oms3.dsl
   # SIM_OPTS: optional -D overrides of the .sim (sensitivity runs), LABEL: suffix of their output folder
   java -Dcase="$c" ${LABEL:+-Dlabel="$LABEL"} ${SIM_OPTS:-} -Doms.prj="$CASE" -cp "$OMS_JAR:$CP" oms3.CLI \
        -r "$CASE/snowsoil_canada_ntgs.sim" > "$log" 2>&1
-  end=$(date +%s.%N)
+  end=$SECONDS
   # oms3.CLI exits with 0 even on an error
   if grep -q ">>>> Error" "$log"; then echo "$c: the run failed, see $log" >&2; exit 1; fi
-  printf '%s: %.1f s, %s\n' "$c" "$(echo "$end - $start" | bc)" "$(grep "snowsoil: .* steps," "$log" || true)"
+  printf '%s: %d s, %s\n' "$c" "$((end - start))" "$(grep "snowsoil: .* steps," "$log" || true)"
 done

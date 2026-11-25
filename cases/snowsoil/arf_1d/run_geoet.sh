@@ -23,10 +23,12 @@ BUILD=$(mktemp -d "${TMPDIR:-/tmp}/geoet.XXXXXX")
 # oms3.CLI leaves an empty workspace, <sim name>/out, in the current folder
 trap 'rm -rf "$BUILD"; find . -maxdepth 2 -path "./snowsoil_*" -type d -empty -delete' EXIT
 cp -r "$GEOET_SRC/src/main/java" "$BUILD/src"
-sed -i -e 's/import org\.opengis\.feature\.simple\.SimpleFeature;/import org.geotools.api.feature.simple.SimpleFeature;/' \
+# -i.orig, then removed: the same on GNU sed and on the BSD sed of macOS
+sed -i.orig -e 's/import org\.opengis\.feature\.simple\.SimpleFeature;/import org.geotools.api.feature.simple.SimpleFeature;/' \
        -e 's/import org\.opengis\.referencing\.crs\.CoordinateReferenceSystem;/import org.geotools.api.referencing.crs.CoordinateReferenceSystem;/' \
        -e 's/import org\.hortonmachine\.gears\.utils\.CrsUtilities;/import org.hortonmachine.gears.utils.crs.CrsUtilities;/' \
        "$BUILD/src/it/geoframe/blogspot/geoet/inout/InputReaderMain.java"
+rm "$BUILD/src/it/geoframe/blogspot/geoet/inout/InputReaderMain.java.orig"
 mkdir -p "$BUILD/classes"
 javac -nowarn -encoding UTF-8 -d "$BUILD/classes" -cp "$CP:$HMACHINE" $(find "$BUILD/src" -name "*.java")
 echo "GEOET: $(git -C "$GEOET_SRC" log -1 --format='%h %ad' --date=short 2>/dev/null || echo "$GEOET_SRC")"

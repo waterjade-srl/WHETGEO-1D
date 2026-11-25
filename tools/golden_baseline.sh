@@ -29,13 +29,12 @@ case "$MODE" in
   *) echo "usage: $0 check|capture [--from DIR]" >&2; exit 2 ;;
 esac
 
-declare -A PREFIXES=(
-  [vg_coupled]="VanGenuchtenCoupledOutput"
-  [vg_dirichlet]="VanGenuchtenDirichletOutput"
-  [vg_root_uptake]="VanGenuchtenRootWaterUptakeOutput"
-  [heat_insulated_bottom]="HeatDiffusionInsulatedBottomEquilibrationOutput"
-  [heat_two_dirichlet]="HeatDiffusionSteadyStateTwoDirichletOutput"
-)
+# <case>=<prefix of its output database>, sorted by case (a plain list: bash 3.2 of macOS has no associative arrays)
+PREFIXES="heat_insulated_bottom=HeatDiffusionInsulatedBottomEquilibrationOutput
+heat_two_dirichlet=HeatDiffusionSteadyStateTwoDirichletOutput
+vg_coupled=VanGenuchtenCoupledOutput
+vg_dirichlet=VanGenuchtenDirichletOutput
+vg_root_uptake=VanGenuchtenRootWaterUptakeOutput"
 
 if [ -z "$FROM" ]; then
   FROM="$(mktemp -d "${TMPDIR:-/tmp}/whetgeo-golden.XXXXXX")"
@@ -56,14 +55,20 @@ output_of() {
   echo "${found[0]}"
 }
 
+# sha256sum on Linux, shasum on macOS
+sha256() {
+  if command -v sha256sum > /dev/null; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1
+}
+
 hash_db() {
-  sqlite3 "$1" .dump | sha256sum | cut -d' ' -f1
+  sqlite3 "$1" .dump | sha256
 }
 
 mkdir -p "$GOLDEN_DIR"
 status=0
-for key in $(printf '%s\n' "${!PREFIXES[@]}" | sort); do
-  if ! db="$(output_of "${PREFIXES[$key]}")"; then status=1; continue; fi
+for entry in $PREFIXES; do
+  key="${entry%%=*}"
+  if ! db="$(output_of "${entry#*=}")"; then status=1; continue; fi
   h="$(hash_db "$db")"
   file="$GOLDEN_DIR/$key.sha256"
   if [ "$MODE" = "capture" ]; then

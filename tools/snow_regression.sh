@@ -25,9 +25,14 @@ case "$MODE" in
   *) echo "usage: $0 check|capture" >&2; exit 2 ;;
 esac
 
+# sha256sum on Linux, shasum on macOS
+sha256() {
+  if command -v sha256sum > /dev/null; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1
+}
+
 "$CASE/run.sh" > /dev/null
 out="$CASE/output"
-hash=$(for f in point.csv soilTz.csv soilTzav.csv; do grep -v '^#' "$out/$f"; done | sha256sum | cut -d' ' -f1)
+hash=$(for f in point.csv soilTz.csv soilTzav.csv; do grep -v '^#' "$out/$f"; done | sha256)
 
 # capture: write the stored copy; check: print the largest differences from it
 compare() {

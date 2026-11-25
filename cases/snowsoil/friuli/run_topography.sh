@@ -22,13 +22,13 @@ for v in $VARIANTS; do
   for s in ${STATIONS:-1 2 3 4}; do
     out="$CASE/output/topography/$v/station_$s/run"
     mkdir -p "$out"
-    start=$(date +%s.%N)
+    start=$SECONDS
     java -Dstation="$s" -Dvariant="$v" -Doms.prj="$CASE" -cp "$OMS:$CP" \
          oms3.CLI -r "$CASE/snowsoil_friuli_topography.sim" > "$out/run.log" 2>&1
     # oms3.CLI exits with 0 even on an error
     if grep -q ">>>> Error" "$out/run.log"; then echo "$v station $s failed, see $out/run.log" >&2; exit 1; fi
-    end=$(date +%s.%N)
-    printf '%-10s station %s: %.1f s, %s\n' "$v" "$s" "$(echo "$end - $start" | bc)" \
+    end=$SECONDS
+    printf '%-10s station %s: %d s, %s\n' "$v" "$s" "$((end - start))" \
            "$(grep "snowsoil: .* steps," "$out/run.log" || true)"
   done
 done
