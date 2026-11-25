@@ -29,6 +29,7 @@ import static org.junit.Assert.fail;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 import org.geoframe.whetgeo1d.core.snowsoil.StepControlSettings.FailurePolicy;
@@ -176,7 +177,7 @@ public class StepControllerTest {
 			assertEquals(DT / 16, e.failure().timeDelta(), 0.0);
 			assertEquals(target, e.failure().time(), 0.0);
 			assertEquals(5, e.rejections().size());
-			assertTrue(e.getMessage(), e.getMessage().contains("t = " + String.format("%.1f", target)));
+			assertTrue(e.getMessage(), e.getMessage().contains("t = " + String.format(Locale.ROOT, "%.1f", target)));
 			assertTrue(e.getMessage(), e.getMessage().contains("check"));
 		}
 		assertTrue(before.bitwiseEquals(controller.solver().snapshot()));

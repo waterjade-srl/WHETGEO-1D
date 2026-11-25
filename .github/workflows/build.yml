@@ -23,6 +23,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        # the JVM's default locale; it_IT, with its decimal comma, catches a number formatted without Locale.ROOT
+        locale: ['']
+        include:
+          - os: ubuntu-latest
+            locale: it_IT
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout code
@@ -36,4 +41,9 @@ jobs:
           cache: 'maven'
 
       - name: Build and run tests
+        if: matrix.locale == ''
         run: mvn -U clean verify
+
+      - name: Build and run tests (${{ matrix.locale }} locale)
+        if: matrix.locale == 'it_IT'
+        run: mvn -U clean verify "-DargLine=-Duser.language=it -Duser.country=IT"
