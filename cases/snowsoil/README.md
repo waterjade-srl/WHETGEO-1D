@@ -169,6 +169,8 @@ A run resumed from that state continues exactly as the continuous run would have
 
 To restart a run, start the readers one step after `t`, and set `resumeFrom` to the `.bin` file.
 
+The same states make the spin-up, as GEOtop's: a period run N times, each from the state the previous one ended with, then the run from the last one (`cases/snowsoil/canada_ntgs/spinup.sh`). A resumed run takes its time from the forcing, not from the state, so the period repeated can start again from its first date.
+
 ## From geotop.inpts
 
 Where the keywords of a GEOtop 3.0 point run go. `tools/geotop2case` writes the static part into the case GeoPackage; `GeotopForcingFiles` (or `geotop2case --series`) writes the meteorological series.

@@ -47,7 +47,15 @@ LABEL=flag SIM_OPTS="-DonNonConvergence=Flag" cases/snowsoil/canada_ntgs/run.sh 
 LABEL=noskin SIM_OPTS="-DskinNode=None" cases/snowsoil/canada_ntgs/run.sh   # no skin node (sensitivity, see Results)
 ```
 
-The other overrides are `-DheatTolerance=` and `-DendDate=`.
+The other overrides are `-DheatTolerance=`, `-DendDate=` (a space may be written `_`), and `-DrestartPath=`, `-DrestartInterval=`, `-DresumeFrom=` for the restart states.
+
+**Spin-up**, as GEOtop's: the first year run N times, each time from the state the previous one ended with, then the whole period from the state of the last one. It uses the restart states of the column, with no option of its own:
+
+```bash
+cases/snowsoil/canada_ntgs/spinup.sh NTGS1_ERA5 5      # output/NTGS1_ERA5_spinup5/
+```
+
+After each repetition it prints the largest change of the soil temperature at the end of the year, which tells when the spin-up has converged. With three repetitions on NTGS1_ERA5 the change is 0.60 K after the second year and 0.44 K after the third: the deep permafrost needs more. The year repeated ends at `FIRST_END` (default 2021-09-01 00:00 UTC; it must end at 00:00, where the daily restart state is written). The diagnostics printed by the final run also count the steps of the repetitions.
 
 ## Files
 
@@ -56,7 +64,7 @@ The other overrides are `-DheatTolerance=` and `-DendDate=`.
 | `geotop/<case>/` | GEOtop's inputs: `meteo0001.txt.gz` (the original `meteo0001.txt.old`, gzipped), `soil0001.txt`, `horizon0001.txt`, `geotop.inpts`; `forcing.properties` for the forcing tools; `reference.csv.gz` (hourly reference, see below) |
 | `data/canada_ntgs.gpkg` | the case GeoPackage: points NTGS1 and NTGS2, a column per case with its forcing set (ERA5, JR3QG), soil profiles and initial conditions |
 | `snowsoil_canada_ntgs.sim` | the OMS3 simulation, one case per run (`-Dcase=`) |
-| `run.sh`, `make_inputs.py`, `compare.py` | run, inputs, comparison |
+| `run.sh`, `spinup.sh`, `make_inputs.py`, `compare.py` | run, spin-up, inputs, comparison |
 | `data/<case>/`, `output/` | forcing and outputs (not versioned) |
 | `DATA.sha256` | SHA-256 of `geotop/` and of the GeoPackage, which are not versioned (see above) |
 

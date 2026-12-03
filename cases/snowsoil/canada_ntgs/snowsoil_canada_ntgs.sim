@@ -33,7 +33,7 @@ def caseName  = System.getProperty("case") ?: "NTGS1_ERA5"
 def column    = ["NTGS1_ERA5": 1, "NTGS1_JR3QG": 2, "NTGS2_ERA5": 3, "NTGS2_JR3QG": 4][caseName]
 def gpkg      = "$oms_prj/data/canada_ntgs.gpkg"
 def startDate = "2020-09-01 01:00"
-def endDate   = System.getProperty("endDate") ?: "2023-09-01 00:00"
+def endDate   = (System.getProperty("endDate") ?: "2023-09-01 00:00").replace("_", " ")
 def timestep  = 60
 def data = "$oms_prj/data/${caseName}"
 // optional overrides for sensitivity runs (not the reference): -DheatTolerance=..., -DonNonConvergence=Flag, -Dlabel=... (output/<case>_<label>/)
@@ -58,6 +58,10 @@ def heatPicardIterations = (System.getProperty("heatPicardIterations") ?: "1") a
 // -Dconfiguration=recommended: the recommended configuration with its own snow parameters (the case's GEOtop
 // snow keywords are dropped); heat only and the boundary conditions stay as in fidelity. Use with -Dlabel=recommended
 def configuration = System.getProperty("configuration") ?: "fidelity"
+// spin-up (spinup.sh): -DrestartPath=... -DrestartInterval=86400 write the states, -DresumeFrom=<state>.bin starts from one
+def restartPath = System.getProperty("restartPath") ?: ""
+def restartInterval = (System.getProperty("restartInterval") ?: "0") as double
+def resumeFrom = System.getProperty("resumeFrom") ?: ""
 // snow cells: GEOtop's 10 in fidelity; 0 elsewhere, the configuration's capacity (11 in recommended)
 def maxSnowCells = configuration == "fidelity" ? 10 : 0
 def geotopSnow = configuration == "fidelity" ? "FreshSnowReflVis=0.9, FreshSnowReflNIR=0.65, AlbExtParSnow=10, IrriducibleWatSatSnow=0.02, SnowEmissiv=0.99, SnowRoughness=0.1, DrySnowDefRate=1, WetSnowDefRate=1.5, SnowDensityCutoff=100, SnowViscosity=1e6, MaxWaterEqSnowLayerContent=10, SWEbottom=20, SWEtop=20, MaxSnowLayersMiddle=4" : ""
@@ -169,6 +173,9 @@ new OMS3().sim(name: "snowsoil_canada_ntgs") {
             "snowsoil.heatTolerance"          heatTolerance
             "snowsoil.heatPicardIterations"   heatPicardIterations
             "snowsoil.onNonConvergence"       onNonConvergence
+            "snowsoil.restartPath"            restartPath
+            "snowsoil.restartInterval"        restartInterval
+            "snowsoil.resumeFrom"             resumeFrom
             "snowsoil.skinNode"               skinNode
             "snowsoil.shortwavePenetration"   shortwavePenetration
             "snowsoil.snowThermalConductivity" snowConductivity
