@@ -55,6 +55,12 @@ def porosityCap = (System.getProperty("porosityCap") ?: "").replace("_", " ")
 def faceConductance = (System.getProperty("faceConductance") ?: "").replace("_", " ")
 // -DheatPicardIterations=3: conductivities refreshed within the step (GEOtop evaluates them at every Newton iterate)
 def heatPicardIterations = (System.getProperty("heatPicardIterations") ?: "1") as int
+// -Dconfiguration=recommended: the recommended configuration with its own snow parameters (the case's GEOtop
+// snow keywords are dropped); heat only and the boundary conditions stay as in fidelity. Use with -Dlabel=recommended
+def configuration = System.getProperty("configuration") ?: "fidelity"
+// snow cells: GEOtop's 10 in fidelity; 0 elsewhere, the configuration's capacity (11 in recommended)
+def maxSnowCells = configuration == "fidelity" ? 10 : 0
+def geotopSnow = configuration == "fidelity" ? "FreshSnowReflVis=0.9, FreshSnowReflNIR=0.65, AlbExtParSnow=10, IrriducibleWatSatSnow=0.02, SnowEmissiv=0.99, SnowRoughness=0.1, DrySnowDefRate=1, WetSnowDefRate=1.5, SnowDensityCutoff=100, SnowViscosity=1e6, MaxWaterEqSnowLayerContent=10, SWEbottom=20, SWEtop=20, MaxSnowLayersMiddle=4" : ""
 
 new OMS3().sim(name: "snowsoil_canada_ntgs") {
 
@@ -154,7 +160,7 @@ new OMS3().sim(name: "snowsoil_canada_ntgs") {
             "reader_ts.fileNovalue"  "-9999.0"
 
             // fidelity configuration (GEOtop 3.0), Cosenza snow conductivity, MoninObukhov = 1 (both)
-            "snowsoil.configuration"          "fidelity"
+            "snowsoil.configuration"          configuration
             // heat only: theta of GEOtop's initial pressure, fixed (WaterBalance = 0)
             "snowsoil.soilWaterMode"          "Fixed"
             "snowsoil.thinSnowRegime"         thinSnowRegime
@@ -167,9 +173,9 @@ new OMS3().sim(name: "snowsoil_canada_ntgs") {
             "snowsoil.shortwavePenetration"   shortwavePenetration
             "snowsoil.snowThermalConductivity" snowConductivity
             "snowsoil.alphaSnow"              alphaSnow
-            "snowsoil.maxSnowCells"           10
+            "snowsoil.maxSnowCells"           maxSnowCells
             // the case's snow keywords of geotop.inpts (GeotopSnowParameters)
-            "snowsoil.geotopSnowParameters"   "FreshSnowReflVis=0.9, FreshSnowReflNIR=0.65, AlbExtParSnow=10, IrriducibleWatSatSnow=0.02, SnowEmissiv=0.99, SnowRoughness=0.1, DrySnowDefRate=1, WetSnowDefRate=1.5, SnowDensityCutoff=100, SnowViscosity=1e6, MaxWaterEqSnowLayerContent=10, SWEbottom=20, SWEtop=20, MaxSnowLayersMiddle=4"
+            "snowsoil.geotopSnowParameters"   geotopSnow
             // soil albedos not set in geotop.inpts: GEOtop's default 0.2 (parameters.cc:1266)
             "snowsoil.groundAlbedo"             0.2
             "snowsoil.groundAlbedoNearInfrared" 0.2

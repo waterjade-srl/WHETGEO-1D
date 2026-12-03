@@ -17,7 +17,8 @@
  *        -cp ~/.m2/repository/edu/colostate/omslab/oms/3.5.12/oms-3.5.12.jar:target/classes:$(cat cp.txt) \
  *        oms3.CLI -r cases/snowsoil/synthetic_season/snowsoil_synthetic_season.sim
  *
- * Configuration: "fidelity" (GEOtop 3.0 options) or "recommended". Outputs go
+ * Configuration: "recommended" (default) or "fidelity" (GEOtop 3.0 options), with
+ * -Dconfiguration=fidelity. Outputs go
  * to the writers of SnowSoilSolver1DMain.createWriters() under outputPath.
  * Negative values in parameter{} go between parentheses (Groovy).
  */
@@ -26,6 +27,9 @@ import oms3.SimBuilder as OMS3
 def startDate = "2025-11-15 01:00"
 def endDate   = "2026-03-15 00:00"
 def timestep  = 60
+// -Dconfiguration=fidelity: GEOtop 3.0's options instead of the recommended set; its outputs in output/fidelity/
+def configuration = System.getProperty("configuration") ?: "recommended"
+def outputSub = configuration == "recommended" ? "" : "/" + configuration
 
 new OMS3().sim(name: "snowsoil_synthetic_season") {
 
@@ -77,7 +81,7 @@ new OMS3().sim(name: "snowsoil_synthetic_season") {
             "reader_prec.fileNovalue"  "-9999.0"
 
             // configuration (ARCH-6): fidelity or recommended
-            "snowsoil.configuration"          "recommended"
+            "snowsoil.configuration"          configuration
             "snowsoil.soilWaterMode"          "Richards"
             "snowsoil.windHeight"             2.0
             "snowsoil.temperatureHeight"      2.0
@@ -106,7 +110,7 @@ new OMS3().sim(name: "snowsoil_synthetic_season") {
 
             // run header: inputs to hash, output location
             "snowsoil.inputFiles"             "$oms_prj/data/airTemperature.csv,$oms_prj/data/relativeHumidity.csv,$oms_prj/data/windSpeed.csv,$oms_prj/data/shortwave.csv,$oms_prj/data/precipitation.csv"
-            "snowsoil.outputPath"             "$oms_prj/output"
+            "snowsoil.outputPath"             "$oms_prj/output${outputSub}"
         }
 
         connect {
