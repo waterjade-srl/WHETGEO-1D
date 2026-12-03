@@ -169,6 +169,29 @@ A run resumed from that state continues exactly as the continuous run would have
 
 To restart a run, start the readers one step after `t`, and set `resumeFrom` to the `.bin` file.
 
+## From geotop.inpts
+
+Where the keywords of a GEOtop 3.0 point run go. `tools/geotop2case` writes the static part into the case GeoPackage; `GeotopForcingFiles` (or `geotop2case --series`) writes the meteorological series.
+
+| GEOtop keywords | WHETGEO-1D |
+|---|---|
+| `Latitude`, `Longitude`, `StandardTimeSimulation`, `PointElevation`, `PointSlope`, `PointAspect`, `HorizonPointFile`, sky view factor | case `points` and `horizon`, or `latitude`, `longitude`, `standardTime`, `elevation`, `slope`, `skyViewFactor`; the shortwave on the slope from `TerrainShortwaveMain` |
+| `MeteoStationWindVelocitySensorHeight`, `MeteoStationTemperatureSensorHeight` | case `points`, or `windHeight`, `temperatureHeight` |
+| `SoilParFile` and the soil keywords, `InitWaterTableDepth`, `InitSoilPressure`, `InitSoilTemp` | case soil tables and `initial_condition` |
+| `InitSWE`, `InitSnowDensity`, `InitSnowTemp`, `InitSnowAge` | case `snow_initial` |
+| `FreshSnowReflVis`, `FreshSnowReflNIR`, `SnowRoughness`, `SnowEmissiv`, `MinPrecToRestoreFreshSnowAlbedo` | the options of *Snow surface of the site*, or case `snow_surface` |
+| `AlbExtParSnow`, `SnowAgingCoeffVis/NIR`, `IrriducibleWatSatSnow`, `MaxSnowPorosity`, `DrySnowDefRate`, `WetSnowDefRate`, `SnowDensityCutoff`, `SnowViscosity`, `MaxWaterEqSnowLayerContent`, `SWEbottom`, `SWEtop`, `MaxSnowLayersMiddle`, `SoilRoughness` and `ThresSnowSoilRough` under thin snow | `geotopSnowParameters` (fidelity runs; it brings GEOtop's layering, compaction and percolation) |
+| `ThresTempRain`, `ThresTempSnow` | `rainThreshold`, `snowThreshold` (`Geotop Linear`) |
+| `RainCorrFactor`, `SnowCorrFactor` | not in the column: `rainCorrection`, `snowCorrection` of `GeotopForcingFiles`, for gauge data |
+| `LWinParameterization` | `clearSkyEmissivity` |
+| `MoninObukhov` | `stabilityCorrection` |
+| `WaterBalance = 0` | `soilWaterMode = Fixed` |
+| `SoilAlbVisDry`, `SoilAlbNIRDry`, `SoilAlbVisWet`, `SoilAlbNIRWet`, `SoilEmissiv`, `SoilRoughness` | `groundAlbedo`, `groundAlbedoNearInfrared`, `groundAlbedoWet`, `groundAlbedoNearInfraredWet`, `soilEmissivity`, `soilRoughness` |
+| `MeteoFile` and its headers | OMS series (`GeotopForcingFiles`, `geotop2case --series`) |
+| `InitDateDDMMYYYYhhmm`, `EndDateDDMMYYYYhhmm`, `TimeStepEnergyAndWater` | dates of the readers in the .sim, `tTimeStep` |
+
+Not ported: vegetation and interception of snow, glaciers, distributed runs and lateral flow, lapse rates of the meteorological variables, outputs at chosen depths (the outputs are on the cells), the dew point in the precipitation split (`DewTempOrNormTemp`).
+
 ## Outputs
 
 With `outputPath` set, the component writes to that folder:

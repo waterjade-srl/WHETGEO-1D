@@ -304,33 +304,37 @@ public class SnowSoilSolver1DMain extends HMModel {
 	@In
 	public String porosityCap = "";
 
-	@Description("Stability correction of the turbulent fluxes over snow (Both, Unstable only, Stable only, Neutral); empty: the configuration's.")
+	@Description("Stability correction of the turbulent fluxes over snow (GEOtop MoninObukhov; Both, Unstable only, Stable only, Neutral); empty: the configuration's.")
 	@In
 	public String stabilityCorrection = "";
 
 	@Description("Capacity of snow cells above the soil (COL-3); not positive: 10 in fidelity, 11 in recommended.")
 	@In
+	@Unit("-")
 	public int maxSnowCells = -1;
 
 	@Description("Smoothing α of the snow equation of state (STA-1).")
 	@In
+	@Unit("K-1")
 	public double alphaSnow = 1e5;
 
-	@Description("Height of the wind measurement.")
+	@Description("Height of the wind measurement (GEOtop MeteoStationWindVelocitySensorHeight).")
 	@In
 	@Unit("m")
 	public double windHeight = 2.0;
 
-	@Description("Height of the air temperature measurement.")
+	@Description("Height of the air temperature measurement (GEOtop MeteoStationTemperatureSensorHeight).")
 	@In
 	@Unit("m")
 	public double temperatureHeight = 2.0;
 
-	@Description("Albedo of the soil under thin snow, visible and near infrared.")
+	@Description("Albedo of the soil under thin snow, visible and near infrared (GEOtop SoilAlbVisDry).")
 	@In
+	@Unit("-")
 	public double groundAlbedo = 0.2;
-	@Description("Albedo of the soil under thin snow, near infrared; NaN: groundAlbedo.")
+	@Description("Albedo of the soil under thin snow, near infrared (GEOtop SoilAlbNIRDry); NaN: groundAlbedo.")
 	@In
+	@Unit("-")
 	public double groundAlbedoNearInfrared = Double.NaN;
 	@Description("Fidelity runs: GEOtop snow keywords replacing the defaults, Keyword=value separated by commas (GeotopSnowParameters). It also brings GEOtop's layering, compaction and percolation: to change only the parameters of the snow surface, use snowFreshAlbedoVis and the options after it.")
 	@In
@@ -375,10 +379,12 @@ public class SnowSoilSolver1DMain extends HMModel {
 
 	@Description("Iteration cap of the heat Newton.")
 	@In
+	@Unit("-")
 	public int heatMaxIterations = 50;
 
 	@Description("Picard iterations of the heat step.")
 	@In
+	@Unit("-")
 	public int heatPicardIterations = 1;
 
 	@Description("Water in the soil: Richards, or Fixed (heat only, GEOtop WaterBalance = 0).")
@@ -388,22 +394,22 @@ public class SnowSoilSolver1DMain extends HMModel {
 	/*
 	 * SITE
 	 */
-	@Description("Latitude of the column.")
+	@Description("Latitude of the column (GEOtop Latitude).")
 	@In
 	@Unit("deg")
 	public double latitude;
 
-	@Description("Longitude of the column, east positive.")
+	@Description("Longitude of the column, east positive (GEOtop Longitude).")
 	@In
 	@Unit("deg")
 	public double longitude;
 
-	@Description("Offset of the local standard time from UTC, for the solar geometry.")
+	@Description("Offset of the local standard time from UTC, for the solar geometry (GEOtop StandardTimeSimulation).")
 	@In
 	@Unit("h")
 	public double standardTime = 0.0;
 
-	@Description("Elevation of the column, for the pressure where it is missing.")
+	@Description("Elevation of the column, for the pressure where it is missing (GEOtop PointElevation).")
 	@In
 	@Unit("m")
 	public double elevation = 0.0;
@@ -424,6 +430,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 
 	@Description("Cloud transmissivity used before the first daylight step, where no average exists yet.")
 	@In
+	@Unit("-")
 	public double defaultCloudTransmissivity = 1.0;
 
 	@Description("Split of total precipitation: Geotop Linear or Kavetski.")
@@ -442,9 +449,11 @@ public class SnowSoilSolver1DMain extends HMModel {
 
 	@Description("Kavetski partition: temperature of half rain, half snow, above the melting point.")
 	@In
+	@Unit("°C")
 	public double kavetskiMeltingTemperature = 0.0;
 	@Description("Kavetski partition: smoothing of the transition from snow to rain [K].")
 	@In
+	@Unit("K")
 	public double kavetskiSmoothing = 1.0;
 
 	/*
@@ -455,12 +464,15 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public String caseFile = "";
 	@Description("Column of the case GeoPackage (columns.id).")
 	@In
+	@Unit("-")
 	public int caseColumn = 0;
 	@Description("Named grid of the case (grids.grid_id, written by tools/casegrid) for the soil of the column; 0: the cells of soil_layers.")
 	@In
+	@Unit("-")
 	public int caseGrid = 0;
 	@Description("Initial condition of the case (ic_id): the soil profile and, if the case has it, the initial snow; 0: the column's.")
 	@In
+	@Unit("-")
 	public int caseInitialCondition = 0;
 
 	/** Forcing set of the case column, null when the case has one (see {@link CaseGeoPackage}). */
@@ -501,51 +513,64 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public double[] temperature;
 	@Description("Equation-state id of each cell (when soilGridFile is empty).")
 	@In
+	@Unit("-")
 	public int[] inEquationStateID;
 	@Description("Parameter-set id of each cell (when soilGridFile is empty).")
 	@In
+	@Unit("-")
 	public int[] inParameterID;
 	@Description("Hydraulic conductivity at saturation, per parameter set [m s-1].")
 	@In
+	@Unit("m s-1")
 	public double[] ks;
 	@Description("Saturated water content, per parameter set [-].")
 	@In
+	@Unit("-")
 	public double[] thetaS;
 	@Description("Residual water content, per parameter set [-].")
 	@In
+	@Unit("-")
 	public double[] thetaR;
 	@Description("First parameter of the retention curve, per parameter set (van Genuchten n).")
 	@In
+	@Unit("-")
 	public double[] par1SWRC;
 	@Description("Second parameter of the retention curve, per parameter set (van Genuchten alpha [m-1]).")
 	@In
+	@Unit("m-1")
 	public double[] par2SWRC;
-	@Description("Third parameter of the retention curve, per parameter set.")
+	@Description("Third parameter of the retention curve, per parameter set; unit of the closure equation.")
 	@In
 	public double[] par3SWRC;
-	@Description("Fourth parameter of the retention curve, per parameter set.")
+	@Description("Fourth parameter of the retention curve, per parameter set; unit of the closure equation.")
 	@In
 	public double[] par4SWRC;
-	@Description("Fifth parameter of the retention curve, per parameter set.")
+	@Description("Fifth parameter of the retention curve, per parameter set; unit of the closure equation.")
 	@In
 	public double[] par5SWRC;
 	@Description("Compressibility of the soil matrix, per parameter set [Pa-1].")
 	@In
+	@Unit("Pa-1")
 	public double[] alphaSpecificStorage;
 	@Description("Compressibility of water, per parameter set [Pa-1].")
 	@In
+	@Unit("Pa-1")
 	public double[] betaSpecificStorage;
 	@Description("Density of the soil particles, per parameter set [kg m-3].")
 	@In
+	@Unit("kg m-3")
 	public double[] soilParticlesDensity;
 	@Description("Specific heat capacity of the soil particles, per parameter set [J kg-1 K-1].")
 	@In
+	@Unit("J kg-1 K-1")
 	public double[] specificThermalCapacitySoilParticles;
 	@Description("Thermal conductivity of the soil particles, per parameter set [W m-1 K-1].")
 	@In
+	@Unit("W m-1 K-1")
 	public double[] thermalConductivitySoilParticles;
 	@Description("Melting temperature of the soil water, per parameter set [K].")
 	@In
+	@Unit("K")
 	public double[] meltingTemperature;
 
 	@Description("Thermal conductivity of water; GEOtop 0.567, WHETGEO-1D 0.6.")
@@ -593,9 +618,11 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public String interfaceHydraulicConductivityModel = "";
 	@Description("Tolerance of the Nested Newton of Richards [m].")
 	@In
+	@Unit("m")
 	public double waterNewtonTolerance = 1e-11;
 	@Description("Maximum iterations of the Nested Newton of Richards.")
 	@In
+	@Unit("-")
 	public int waterMaxIterations = 50;
 	@Description("Longest substep of Richards inside a step.")
 	@In
@@ -603,6 +630,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public double waterMaxSubstep = 1800.0;
 	@Description("Ω of the impedance of ice on the hydraulic conductivity (GEOtop 7).")
 	@In
+	@Unit("-")
 	public double iceImpedance = IceAwareRetention.GEOTOP_IMPEDANCE;
 
 	/*
@@ -613,6 +641,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public String bareSoilTopType = "Bulk Transfer";
 	@Description("Constant value of the bare-soil top: temperature [°C] or flux [W m-2].")
 	@In
+	@Unit("°C or W m-2")
 	public double bareSoilTopValue = Double.NaN;
 	@Description("Transfer coefficient of the Bulk Transfer top.")
 	@In
@@ -624,15 +653,19 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public double soilRoughness = 0.01;
 	@Description("Energy Balance top: emissivity of the bare soil (GEOtop SoilEmissiv).")
 	@In
+	@Unit("-")
 	public double soilEmissivity = 0.96;
-	@Description("Energy Balance top: visible albedo of the saturated soil; NaN: the dry one (groundAlbedo).")
+	@Description("Energy Balance top: visible albedo of the saturated soil (GEOtop SoilAlbVisWet); NaN: the dry one (groundAlbedo).")
 	@In
+	@Unit("-")
 	public double groundAlbedoWet = Double.NaN;
-	@Description("Energy Balance top: near-infrared albedo of the saturated soil; NaN: the dry one (groundAlbedoNearInfrared).")
+	@Description("Energy Balance top: near-infrared albedo of the saturated soil (GEOtop SoilAlbNIRWet); NaN: the dry one (groundAlbedoNearInfrared).")
 	@In
+	@Unit("-")
 	public double groundAlbedoNearInfraredWet = Double.NaN;
 	@Description("Series of the bare-soil top value (temperature [°C] or flux [W m-2]) by stationID, in place of the constant bareSoilTopValue.")
 	@In
+	@Unit("°C or W m-2")
 	public Map<Integer, double[]> inTopBC;
 
 	@Description("Heat at the top of the snow: Surface Energy Balance (default), Dirichlet or Neumann.")
@@ -640,9 +673,11 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public String snowTopType = "Surface Energy Balance";
 	@Description("Constant value of the snow top: temperature [°C, capped at 0] or flux into the snow [W m-2].")
 	@In
+	@Unit("°C or W m-2")
 	public double snowTopValue = Double.NaN;
 	@Description("Series of the snow-top value by stationID, in place of the constant snowTopValue.")
 	@In
+	@Unit("°C or W m-2")
 	public Map<Integer, double[]> inSnowTopBC;
 
 	@Description("Heat at the bottom: Bottom Dirichlet, Bottom Neumann, Bottom No Gradient.")
@@ -650,9 +685,11 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public String bottomBCType = "Bottom No Gradient";
 	@Description("Constant value at the bottom: temperature [°C] or flux into the column [W m-2].")
 	@In
+	@Unit("°C or W m-2")
 	public double bottomBCValue = 0.0;
 	@Description("Series of the bottom heat value by stationID, in place of the constant bottomBCValue.")
 	@In
+	@Unit("°C or W m-2")
 	public Map<Integer, double[]> inBottomBC;
 
 	@Description("Bottom of Richards: any of WHETGEO-1D's (Bottom Free Drainage, Bottom Impervious, Bottom Dirichlet, ...).")
@@ -660,9 +697,11 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public String soilWaterBottomType = "Bottom Free Drainage";
 	@Description("Constant value at the bottom of Richards: suction [m] (Dirichlet) or flux, as the bottom type requires.")
 	@In
+	@Unit("m or m s-1")
 	public double soilWaterBottomValue = 0.0;
 	@Description("Series of the bottom value of Richards by stationID, in place of the constant soilWaterBottomValue.")
 	@In
+	@Unit("m or m s-1")
 	public Map<Integer, double[]> inSoilWaterBottomBC;
 
 	/*
@@ -670,6 +709,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 	 */
 	@Description("The station ID in the timeseries files")
 	@In
+	@Unit("-")
 	public int stationID;
 	@Description("End of the step, yyyy-MM-dd HH:mm UTC, as the OMS readers give it")
 	@In
@@ -777,6 +817,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 
 	@Description("Halvings of a step that does not converge before giving up (SOL-5).")
 	@In
+	@Unit("-")
 	public int maxHalvings = 4;
 	@Description("When the finest sub-step still fails: Stop (the default) or Flag (accept it, marked degraded).")
 	@In
@@ -805,6 +846,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public double outSnowDepth;
 	@Description("Number of snow cells at the end of the step.")
 	@Out
+	@Unit("-")
 	public int outSnowCells;
 	@Description("Surface (skin) temperature of the step.")
 	@Out
@@ -858,9 +900,11 @@ public class SnowSoilSolver1DMain extends HMModel {
 	public SurfaceFluxes outBareSoilFluxes;
 	@Description("Net radiation of the bare soil in the step, SWnet + LWnet [W m-2], keyed by stationID as the GEOframe series, for GEOET's soil evaporation (through a feedback: the value of the previous step); -9999 with snow on the ground or without the Energy Balance top.")
 	@Out
+	@Unit("W m-2")
 	public HashMap<Integer, double[]> outBareSoilNetRadiation;
 	@Description("Heat flux into the soil at its surface in the step [W m-2, positive downwards], keyed by stationID, for GEOET (the G of Penman-Monteith); -9999 with snow on the ground.")
 	@Out
+	@Unit("W m-2")
 	public HashMap<Integer, double[]> outSoilHeatFlux;
 	@Description("Header of the run (configuration, grid, station), for the writers.")
 	@Out
