@@ -13,6 +13,7 @@ Preview of the GEO2GEO prototype for Rigonian Lab: a snow and frozen-soil column
 - **Tests** on the JUnit 5 platform; the JUnit 4 tests run unchanged on its Vintage engine.
 - The GPL v3 header in every source file.
 - `-Dconfiguration` in the .sim of the Canadian boreholes and of the synthetic season; scripts portable to macOS; a test that depended on the language of the system.
+- The notebooks are in `notebooks/` (was `Jupyter_Notebook/`).
 - The stored reference of the snow regression is captured again: the output of the v0.3 code had moved from it by at most 1.8·10⁻⁵ mm of snow depth on this machine, with no change to the code that computes it. The v0.4 code gives the same output as the v0.3 code.
 
 ## What it holds

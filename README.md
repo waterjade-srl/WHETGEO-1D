@@ -27,7 +27,7 @@ mvn -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt   # the classp
 cases/snowsoil/matsch_p2_ref_007/run.sh       # a month at Matsch P2 in the fidelity configuration, ~10 s
 ```
 
-The comparison with GEOtop 3.0 is in `Jupyter_Notebook/6_Matsch_P2_Ref_007_Fidelity.ipynb`.
+The comparison with GEOtop 3.0 is in `notebooks/6_Matsch_P2_Ref_007_Fidelity.ipynb`.
 
 After the first online build every script works offline. Then:
 

@@ -10,7 +10,7 @@ Usage:
     caseedit.py snow CASE.gpkg --ic N --layers LAYERS.csv [--age DAYS]
     caseedit.py snow CASE.gpkg --ic N --none
 
-Grids. The cells are built by GEOframe's own grid builder, grid1D of Jupyter_Notebook/WHETGEO1D_GridCreator.py,
+Grids. The cells are built by GEOframe's own grid builder, grid1D of notebooks/WHETGEO1D_GridCreator.py,
 from the soil_layers of the profile (Type, eta, K, equationStateID, parameterID):
 
 - classical: K cells of equal thickness in each layer (K of soil_layers; the grid WHETGEO-1D's reader builds);
@@ -66,7 +66,7 @@ def grid_creator():
             mod = types.ModuleType(m)
             mod.__getattr__ = lambda name: None
             sys.modules[m] = mod
-    sys.path.insert(0, os.path.join(REPO, "Jupyter_Notebook"))
+    sys.path.insert(0, os.path.join(REPO, "notebooks"))
     import WHETGEO1D_GridCreator
     return WHETGEO1D_GridCreator
 

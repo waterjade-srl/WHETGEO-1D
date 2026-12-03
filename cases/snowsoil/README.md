@@ -216,7 +216,7 @@ Every output starts with the run header:
 - the SHA-256 of the soil grid files and of the files listed in `inputFiles` (comma-separated);
 - the soil grid.
 
-To read the outputs, open `Jupyter_Notebook/5_WHETGEO1D_SnowSoil_Outputs.ipynb`. Its helpers are in `Jupyter_Notebook/WHETGEO1D_SnowSoilOutputs.py`: `read_netcdf`, `read_header`, `read_csv`, `plot_snow_cells`, `plot_soil_profile`.
+To read the outputs, open `notebooks/5_WHETGEO1D_SnowSoil_Outputs.ipynb`. Its helpers are in `notebooks/WHETGEO1D_SnowSoilOutputs.py`: `read_netcdf`, `read_header`, `read_csv`, `plot_snow_cells`, `plot_soil_profile`.
 
 For chaining with other components, the main results are also `@Out` fields: `outSnowWaterEquivalent`, `outSnowDepth`, `outSnowCells`, `outSurfaceTemperature`, `outSoilTemperature`, `outSoilSuction`, `outSoilIce`, `outSoilInput`, `outRainfall`, `outSnowfall`, `outPressure`, `outLongwaveIn`, `outCloudTransmissivity`, `outStepResult`, `outRunHeader` and `outRunDiagnostics`; for GEOET, `outBareSoilNetRadiation` and `outSoilHeatFlux` (see *With other GEOframe components*).
 
@@ -258,6 +258,6 @@ The column runs in a `.sim` next to GEOframe components; what has been tried so 
 
 - `synthetic_season/`: the synthetic season of the example above.
 - `friuli/`: the example from station data, explained in its `README.md`; its data are shared separately (`README.md`, Getting the data). Four stations of the Friuli Venezia Giulia network, 1 November 2025 – 1 May 2026, recommended configuration, heat only, against the observed snow depth (VAL-3). `make_inputs.py` writes the forcing from the SMET files of the MobyGIS-GEOtop run, `run_all.sh` runs the four stations (`-Dstation=n` in the `.sim`), `friuli_comparison.ipynb` compares with the observations, GEOtop 3.0 and MobyGIS (`compare.py`). On the terrain of the stations: `run_terrain.sh` (operational, GEOframe inputs) and `run_topography.sh` (GEOtop 3.0's forcing, for the attribution of each terrain term, `compare.py --terrain`).
-- `matsch_p2_ref_007/`: GEOtop 3.0's official 1D test (case GeoPackage: `make_case.sh`), fidelity against GEOtop with the approved VAL-1 tolerances; notebook `Jupyter_Notebook/6_Matsch_P2_Ref_007_Fidelity.ipynb`.
-- `canada_ntgs/`: the NTGS1/NTGS2 boreholes, ERA5 and JRA-3Q, fidelity, heat only, against GEOtop 3.0; its inputs are shared separately; notebook `Jupyter_Notebook/7_Canada_NTGS_Fidelity.ipynb`.
+- `matsch_p2_ref_007/`: GEOtop 3.0's official 1D test (case GeoPackage: `make_case.sh`), fidelity against GEOtop with the approved VAL-1 tolerances; notebook `notebooks/6_Matsch_P2_Ref_007_Fidelity.ipynb`.
+- `canada_ntgs/`: the NTGS1/NTGS2 boreholes, ERA5 and JRA-3Q, fidelity, heat only, against GEOtop 3.0; its inputs are shared separately; notebook `notebooks/7_Canada_NTGS_Fidelity.ipynb`.
 - `arf_1d/`: one season of GEOtop's ARF_1D (case GeoPackage: `make_case.sh`), the snow regression of `tools/snow_regression.sh`, and the run with GEOET's soil evaporation (`run_geoet.sh`).

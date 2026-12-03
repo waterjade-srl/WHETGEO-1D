@@ -55,7 +55,7 @@ import ucar.nc2.NetcdfFiles;
  * Richards, fidelity configuration) with both writers, reads the files back
  * and checks them against what the solver returned at each step. The run is
  * also left in {@code target/snowsoil-output-sample}, the input of the
- * notebook {@code Jupyter_Notebook/5_SnowSoil_Outputs.ipynb}.
+ * notebook {@code notebooks/5_SnowSoil_Outputs.ipynb}.
  */
 public class SnowSoilOutputWritersTest {
 

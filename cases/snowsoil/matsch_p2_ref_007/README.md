@@ -25,7 +25,7 @@ cases/snowsoil/matsch_p2_ref_007/run.sh forcing  # only the forcing
 cases/snowsoil/matsch_p2_ref_007/run.sh seb      # forcing and the run with the bare-soil energy balance (output_seb/)
 ```
 
-Then open the comparison notebook, `Jupyter_Notebook/6_Matsch_P2_Ref_007_Fidelity.ipynb`: it reads both runs, so run `run.sh` and `run.sh seb` first. It needs Jupyter (or run its cells as a script from `Jupyter_Notebook/`, which holds the helper module `WHETGEO1D_SnowSoilOutputs.py`).
+Then open the comparison notebook, `notebooks/6_Matsch_P2_Ref_007_Fidelity.ipynb`: it reads both runs, so run `run.sh` and `run.sh seb` first. It needs Jupyter (or run its cells as a script from `notebooks/`, which holds the helper module `WHETGEO1D_SnowSoilOutputs.py`).
 
 The run needs JDK 21, Maven (offline works) and `oms-3.5.12.jar` in the local Maven repository (`OMS_JAR` overrides it).
 

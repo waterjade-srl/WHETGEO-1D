@@ -14,7 +14,7 @@ Then check the case: `java -cp target/classes:$(cat target/cp.txt) org.geoframe.
 
 ## Grids
 
-The cells come from GEOframe's own grid builder, `grid1D` of `Jupyter_Notebook/WHETGEO1D_GridCreator.py`, applied to the `soil_layers` of the profile:
+The cells come from GEOframe's own grid builder, `grid1D` of `notebooks/WHETGEO1D_GridCreator.py`, applied to the `soil_layers` of the profile:
 
 | Method | Cells |
 |---|---|

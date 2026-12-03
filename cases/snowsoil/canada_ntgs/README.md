@@ -36,7 +36,7 @@ cases/snowsoil/canada_ntgs/run.sh NTGS1_ERA5       # one case
 python3 cases/snowsoil/canada_ntgs/compare.py      # comparison table
 ```
 
-Then open `Jupyter_Notebook/7_Canada_NTGS_Fidelity.ipynb`.
+Then open `notebooks/7_Canada_NTGS_Fidelity.ipynb`.
 
 `python3 make_inputs.py <sims_folder>` (or `CANADA_SIMS`) regenerates `geotop/` and the case GeoPackage from the GEOtop runs (`geotop_runs/canada` of the shared `geotop_runs.tar.gz`).
 

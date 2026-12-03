@@ -16,7 +16,7 @@ WHETGEO-1D (water and heat in the soil, GEOframe, Java 21, OMS3) with the protot
 | Soil closures (Van Genuchten, Dall'Amico freezing) and the nested Newton solver | the Maven dependencies `closure-equation` and `numerical` (GEOframe), not in this repository |
 | The original WHETGEO-1D solvers (soil only) | `solvers/Richards*`, `solvers/Heat*` |
 | Cases, with their README (what is simulated, how to run, results) | `cases/snowsoil/<case>/`; the user guide is `cases/snowsoil/README.md` |
-| Reference results against GEOtop 3.0 and observations | the *Results* sections of the case READMEs; notebooks `Jupyter_Notebook/6_Matsch_P2_Ref_007_Fidelity.ipynb`, `7_Canada_NTGS_Fidelity.ipynb`, `cases/snowsoil/friuli/friuli_comparison.ipynb` |
+| Reference results against GEOtop 3.0 and observations | the *Results* sections of the case READMEs; notebooks `notebooks/6_Matsch_P2_Ref_007_Fidelity.ipynb`, `7_Canada_NTGS_Fidelity.ipynb`, `cases/snowsoil/friuli/friuli_comparison.ipynb` |
 | Case tools | `tools/geotop2case` (a case from GEOtop 3.0 point runs), `tools/caseedit` (named soil grids, initial snow) |
 | Tests | `src/test/java/...`, mirroring the main packages; analytic solutions in `core/snowsoil/NeumannStefanTest`, `LunardiniTest` |
 
@@ -42,7 +42,7 @@ python3 -m pytest -q tools/geotop2case
 - `oms3.CLI` may exit with 0 when a run fails: the run scripts look for `>>>> Error` in the log, and so should you.
 - The data of Friuli and of the Canadian boreholes are not in the repository: each README, *Getting the data*, says how to get them and how to check them (`sha256sum -c DATA.sha256`). The GEOtop 3.0 runs they come from are shared as `geotop_runs.tar.gz` (`canada/`, `friuli/`): inputs and GEOtop's outputs, ready for `tools/geotop2case`.
 - Every output starts with a header: code version, configuration, every option as resolved (defaults included), SHA-256 of the inputs. Compare the headers of two runs to see what changed.
-- The VAL-1 tolerances against GEOtop are in `cases/snowsoil/matsch_p2_ref_007/README.md` (*Result*) and notebook 6; the notebooks need Jupyter, or can be run as scripts from `Jupyter_Notebook/`.
+- The VAL-1 tolerances against GEOtop are in `cases/snowsoil/matsch_p2_ref_007/README.md` (*Result*) and notebook 6; the notebooks need Jupyter, or can be run as scripts from `notebooks/`.
 - `CaseGeoPackage` checks the static part of a case only. That the series a run needs exist (air temperature, relative humidity and wind are required) is checked by `geotop2case`, which warns, and by the component when it starts.
 - A run on a new case needs a `.sim`: start from `cases/snowsoil/friuli/snowsoil_friuli_terrain.sim` (a case GeoPackage, OMS series, shortwave on the terrain) and change the case file, the series folder, the dates and the readers of the series the case has.
 
