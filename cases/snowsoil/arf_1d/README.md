@@ -8,7 +8,7 @@ One snow season of GEOtop 3.0's official 1D test `ARF_1D`, run by the snow+soil 
 - **Period:** 1 September 2001 – 15 June 2002, hourly. The snow lies from 25 September to 30 May. The summer is left out of the regression: without evaporation the bare soil overheats (see *With GEOET* below).
 - **Soil:** the 50 layers of `SoilARF0001.txt` to 9.7 m, Van Genuchten with Dall'Amico's freezing, Richards, free drainage at the bottom, zero heat flux. Initial T = −4.8 °C and ψ = 0 everywhere, as `InitSoilTemp` and `InitSoilPressure`.
 - **Forcing:** `meteoNARRhourlyDynamicRepeatedWithSpinUp`, turned into OMS CSV by the temporary fidelity tools (`GeotopForcingFiles`):
-  - the precipitation split with `ThresTempRain` = 3.66, `ThresTempSnow` = −0.06 and `SnowCorrFactor` = 0.54, the last of the two values the official file gives;
+  - the precipitation split with `ThresTempRain` = 3.66, `ThresTempSnow` = −0.06 and `SnowCorrFactor` = 0.54, the last of the two values the official file gives. A factor below 1 is not a correction of gauge under-catch (the forcing is a reanalysis): it is kept only so that the run reproduces the official GEOtop set-up;
   - the longwave from Dilley and O'Brien, GEOtop's default;
   - the pressure from the elevation.
 - **Configuration:** fidelity, with the official file's settings:

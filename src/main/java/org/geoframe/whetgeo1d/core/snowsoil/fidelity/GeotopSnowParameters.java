@@ -46,6 +46,8 @@ import org.geoframe.whetgeo1d.snow.surface.SurfaceEnergyBalance;
  * <tr><td>FreshSnowReflVis, FreshSnowReflNIR, SnowAgingCoeffVis,
  * SnowAgingCoeffNIR</td><td>{@link SnowAlbedo.Parameters}</td></tr>
  * <tr><td>AlbExtParSnow [mm]</td><td>extinction depth of the ground albedo</td></tr>
+ * <tr><td>MinPrecToRestoreFreshSnowAlbedo [mm]</td><td>snowfall that restores the
+ * fresh-snow albedo</td></tr>
  * <tr><td>IrriducibleWatSatSnow</td><td>S<sub>r</sub> of the percolation</td></tr>
  * <tr><td>SnowEmissiv</td><td>ε of the surface balance over snow</td></tr>
  * <tr><td>SnowRoughness [mm]</td><td>z<sub>0</sub> of Monin–Obukhov over snow</td></tr>
@@ -68,7 +70,7 @@ public final class GeotopSnowParameters {
 			"SnowAgingCoeffNIR", "AlbExtParSnow", "IrriducibleWatSatSnow", "SnowEmissiv", "SnowRoughness",
 			"MaxSnowPorosity", "DrySnowDefRate", "SnowDensityCutoff", "WetSnowDefRate", "SnowViscosity",
 			"MaxWaterEqSnowLayerContent", "SWEbottom", "SWEtop", "MaxSnowLayersMiddle", "PointSlope",
-			"SoilRoughness", "ThresSnowSoilRough", "SoilEmissiv");
+			"SoilRoughness", "ThresSnowSoilRough", "SoilEmissiv", "MinPrecToRestoreFreshSnowAlbedo");
 	/** GEOtop's {@code simpl_snow}: cells below this fraction of W_c are thin. */
 	private static final double THIN_FRACTION = 0.1;
 
@@ -149,7 +151,8 @@ public final class GeotopSnowParameters {
 		double threshold = values.containsKey("ThresSnowSoilRough") ? 1e-3 * values.get("ThresSnowSoilRough")
 				: values.containsKey("SoilRoughness") ? soilRoughness : thin.roughnessThreshold();
 		thin = thin.with(soilRoughness, threshold, get("SoilEmissiv", thin.soilEmissivity()));
-		return new SnowProcesses(eos, balance, turbulence, albedo, p.restoringSnowfall(), compaction, slope,
+		return new SnowProcesses(eos, balance, turbulence, albedo,
+				get("MinPrecToRestoreFreshSnowAlbedo", p.restoringSnowfall()), compaction, slope,
 				percolation, p.sublimationThickness(), restratification, p.precipitation(), p.surfaceCoupling(), thin,
 				p.skin(), p.shortwavePenetration());
 	}

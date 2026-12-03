@@ -166,6 +166,31 @@ public class SnowSoilSolver1DMainTest {
 	}
 
 	/**
+	 * A site's own fresh-snow albedo in the recommended configuration: more
+	 * snow is left, the run stays recommended, and the run header records it.
+	 */
+	@Test
+	public void snowSurfaceOptionInTheRecommendedConfiguration() throws Exception {
+		String end = "2026-02-15 00:00";
+		RecordingWriter plain = new RecordingWriter();
+		runCase(caseComponent("recommended", "Richards", plain), end);
+		RecordingWriter bright = new RecordingWriter();
+		SnowSoilSolver1DMain c = caseComponent("recommended", "Richards", bright);
+		c.snowFreshAlbedoVis = 0.95;
+		runCase(c, end);
+		assertEquals("recommended", bright.header.configuration());
+		assertTrue(bright.header.attributes().get("snowSurface").contains("freshAlbedoVisible=0.95"));
+		assertTrue(!plain.header.attributes().containsKey("snowSurface"));
+		double sumPlain = 0.0, sumBright = 0.0;
+		for (int i = 0; i < plain.steps.size(); i++) {
+			sumPlain += plain.steps.get(i).swe();
+			sumBright += bright.steps.get(i).swe();
+		}
+		assertTrue("SWE summed over the steps: " + sumPlain + " (0.9), " + sumBright + " (0.95)",
+				sumBright > sumPlain);
+	}
+
+	/**
 	 * The default writers under outputPath, and a run carried on from a
 	 * restart state written by the component, which ends bit for bit where the
 	 * continuous run ends (ARCH-5).

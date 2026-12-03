@@ -32,6 +32,7 @@ import java.sql.Statement;
 import java.util.List;
 
 import org.geoframe.whetgeo1d.core.snowsoil.InitialSnowpack;
+import org.geoframe.whetgeo1d.core.snowsoil.SnowSurfaceParameters;
 import org.geoframe.whetgeo1d.core.snowsoil.forcing.Horizon;
 import org.junit.Test;
 
@@ -186,6 +187,38 @@ public class CaseGeoPackageTest {
 			assertTrue(problems.get(0), problems.get(0).contains("initial condition 1 covers"));
 			assertTrue(problems.get(1), problems.get(1).contains("not adjacent"));
 			assertTrue(problems.get(2), problems.get(2).contains("initial snow of ic 1"));
+		} finally {
+			Files.delete(copy);
+		}
+	}
+
+	/** The snow surface of a point: NONE without the table or a row, NULL columns not given, out of range reported. */
+	@Test
+	public void snowSurface() throws Exception {
+		assertEquals(SnowSurfaceParameters.NONE, file(MATSCH, "matsch_p2_ref_007").snowSurface(1));
+		Path copy = Files.createTempFile("case", ".gpkg");
+		try {
+			Files.copy(Path.of(MATSCH + "data/matsch_p2_ref_007.gpkg"), copy, StandardCopyOption.REPLACE_EXISTING);
+			try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + copy); Statement s = c.createStatement()) {
+				s.execute("CREATE TABLE snow_surface (point_id INTEGER PRIMARY KEY, fresh_albedo_vis REAL, "
+						+ "fresh_albedo_nir REAL, roughness REAL, emissivity REAL, restoring_snowfall REAL)");
+				s.execute("INSERT INTO snow_surface VALUES (1, 0.95, NULL, 0.002, NULL, NULL)");
+			}
+			CaseGeoPackage f = new CaseGeoPackage(copy);
+			SnowSurfaceParameters p = f.snowSurface(1);
+			assertEquals(0.95, p.freshAlbedoVisible(), 0.0);
+			assertEquals(0.002, p.roughness(), 0.0);
+			assertTrue(Double.isNaN(p.freshAlbedoNearInfrared()));
+			assertTrue(Double.isNaN(p.emissivity()));
+			assertEquals(SnowSurfaceParameters.NONE, f.snowSurface(2));
+			assertEquals(List.of(), f.check());
+			try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + copy); Statement s = c.createStatement()) {
+				s.execute("INSERT INTO snow_surface VALUES (9, 1.5, NULL, NULL, NULL, NULL)");
+			}
+			List<String> problems = new CaseGeoPackage(copy).check();
+			assertEquals(problems.toString(), 2, problems.size());
+			assertTrue(problems.get(0), problems.get(0).contains("snow_surface: no point 9"));
+			assertTrue(problems.get(1), problems.get(1).contains("snow surface of point 9"));
 		} finally {
 			Files.delete(copy);
 		}

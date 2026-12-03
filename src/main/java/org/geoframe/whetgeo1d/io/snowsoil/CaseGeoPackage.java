@@ -35,6 +35,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.geoframe.whetgeo1d.core.snowsoil.InitialSnowpack;
+import org.geoframe.whetgeo1d.core.snowsoil.SnowSurfaceParameters;
 import org.geoframe.whetgeo1d.core.snowsoil.forcing.Horizon;
 
 /**
@@ -69,7 +70,14 @@ import org.geoframe.whetgeo1d.core.snowsoil.forcing.Horizon;
  * keywords) and {@code snow_initial_layers} ({@code layer} from 1 at the top,
  * {@code thickness} [m], {@code density} [kg m-3], {@code temperature} [K],
  * {@code liquid} [kg m-2]), which, when present, replace the layer of
- * {@code snow_initial} and keep only its age ({@link InitialSnowpack}).</li>
+ * {@code snow_initial} and keep only its age ({@link InitialSnowpack});</li>
+ * <li>optionally, the snow surface of a point, by {@code point_id}:
+ * {@code snow_surface} ({@code fresh_albedo_vis}, {@code fresh_albedo_nir} [-],
+ * {@code roughness} [m], {@code emissivity} [-], {@code restoring_snowfall}
+ * [kg m-2]; NULL: the configuration's), the site's own values of GEOtop's
+ * {@code FreshSnowReflVis}, {@code FreshSnowReflNIR}, {@code SnowRoughness},
+ * {@code SnowEmissiv} and {@code MinPrecToRestoreFreshSnowAlbedo}
+ * ({@link SnowSurfaceParameters}).</li>
  * </ul>
  *
  * The time series are keyed by point, as GEOframe's series by station
@@ -214,12 +222,34 @@ public final class CaseGeoPackage {
 	}
 
 	/**
+	 * The snow surface of a point from {@code snow_surface};
+	 * {@link SnowSurfaceParameters#NONE} when the case has none for it.
+	 */
+	public SnowSurfaceParameters snowSurface(int pointId) {
+		if (!hasTable("snow_surface")) {
+			return SnowSurfaceParameters.NONE;
+		}
+		List<Object[]> r = query("SELECT fresh_albedo_vis, fresh_albedo_nir, roughness, emissivity, restoring_snowfall "
+				+ "FROM snow_surface WHERE point_id = ?", pointId);
+		if (r.isEmpty()) {
+			return SnowSurfaceParameters.NONE;
+		}
+		Object[] v = r.get(0);
+		return new SnowSurfaceParameters(orNaN(v[0]), orNaN(v[1]), orNaN(v[2]), orNaN(v[3]), orNaN(v[4]));
+	}
+
+	private static double orNaN(Object value) {
+		return value == null ? Double.NaN : real(value);
+	}
+
+	/**
 	 * What does not hold together in the case, one line per problem; empty when
 	 * it is consistent. Checks that every column refers to a point, a profile and
 	 * an initial condition that exist; that the initial condition covers the soil;
 	 * that the layers refer to parameters that exist; that every named grid
 	 * covers its profile without gaps, with each cell in the layer of its centre;
-	 * and that the initial snow is a pack that can exist.
+	 * that the initial snow is a pack that can exist; and that the snow surface
+	 * refers to points that exist, with values in range.
 	 */
 	public List<String> check() {
 		List<String> problems = new ArrayList<>();
@@ -263,6 +293,19 @@ public final class CaseGeoPackage {
 					} catch (IllegalArgumentException e) {
 						problems.add("initial snow of ic " + ic + ": " + e.getMessage());
 					}
+				}
+			}
+		}
+		if (hasTable("snow_surface")) {
+			for (Object[] r : query("SELECT point_id FROM snow_surface ORDER BY point_id")) {
+				int point = integer(r[0]);
+				if (query("SELECT 1 FROM points WHERE id = ?", point).isEmpty()) {
+					problems.add("snow_surface: no point " + point);
+				}
+				try {
+					snowSurface(point);
+				} catch (IllegalArgumentException e) {
+					problems.add("snow surface of point " + point + ": " + e.getMessage());
 				}
 			}
 		}

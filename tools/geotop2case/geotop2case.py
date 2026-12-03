@@ -50,6 +50,12 @@ What is written (schema of CaseGeoPackage, SI units, eta negative in the soil):
 - columns: id, point_id, profile_id, ic_id, forcing (the forcing set, NULL without --forcing), note;
 - snow_initial: ic_id, swe [kg m-2], density [kg m-3], temperature [K], age [d], from InitSWE, InitSnowDensity,
   InitSnowTemp and InitSnowAge (GEOtop's defaults 200 kg m-3, -3 degC, 0 d), for the runs with InitSWE > 0;
+- snow_surface: point_id, fresh_albedo_vis, fresh_albedo_nir [-], roughness [mm -> m], emissivity [-],
+  restoring_snowfall [kg m-2], from FreshSnowReflVis, FreshSnowReflNIR, SnowRoughness, SnowEmissiv and
+  MinPrecToRestoreFreshSnowAlbedo, for the points whose run gives at least one of them; only the keywords the
+  run gives (NULL for the others, which take the column's configuration). The correction factors of the
+  precipitation (RainCorrFactor, SnowCorrFactor) are not written: they belong to the gauge data, not to the
+  site, and go to the preparation of the forcing (GeotopForcingFiles);
 - provenance: script, source runs, SHA-256 of every file read.
 
 With --series, the meteorological file of each run (MeteoFile0001.txt, one station; MeteoFile0001.txt.old
@@ -82,7 +88,7 @@ from shapely.geometry import Point
 
 NOVALUE = -9999.0
 ABSENT = -9998.0
-SCHEMA = "geo2geo 1D case, version 2"
+SCHEMA = "geo2geo 1D case, version 3"
 RHO_G = 9810.0  # [Pa m-1], specific storage per unit head -> per unit pressure
 SOLID_SPECIFIC_HEAT = 1000.0  # [J kg-1 K-1]
 MELTING = 273.15  # [K]
@@ -380,6 +386,15 @@ class Run:
         return (swe, k.number("InitSnowDensity", 0, 200.0), k.number("InitSnowTemp", 0, -3.0) + MELTING,
                 k.number("InitSnowAge", 0, 0.0))
 
+    def snow_surface(self):
+        """The snow surface keywords the run gives, as (fresh_albedo_vis, fresh_albedo_nir, roughness [m],
+        emissivity, restoring_snowfall [kg m-2]), None for a keyword not given; None when none is given."""
+        k = self.inpts
+        given = lambda key, scale=1.0: None if undefined(k.number(key)) else scale * k.number(key)
+        values = (given("FreshSnowReflVis"), given("FreshSnowReflNIR"), given("SnowRoughness", 1e-3),
+                  given("SnowEmissiv"), given("MinPrecToRestoreFreshSnowAlbedo"))
+        return None if all(v is None for v in values) else values
+
     def sensor_heights(self):
         return (self.inpts.number("MeteoStationWindVelocitySensorHeight", 0, 10.0),
                 self.inpts.number("MeteoStationTemperatureSensorHeight", 0, 2.0))
@@ -508,7 +523,7 @@ def main(argv=None):
     if len(forcings) != len(a.runs):
         raise SystemExit(f"{len(forcings)} forcing sets for {len(a.runs)} runs")
 
-    points, horizon, profiles, ics, columns, series = [], [], [], [], [], {}
+    points, horizon, profiles, ics, columns, series, surfaces = [], [], [], [], [], {}, []
     sources, place = [], {}
     directions = np.arange(a.directions) * 360.0 / a.directions
     to_crs = Transformer.from_crs(4326, a.epsg, always_xy=True)
@@ -525,7 +540,8 @@ def main(argv=None):
                 else np.array([round(float(v), 4) for v in periodic(hor[0], hor[1], directions)])
             x, y = (p["x"], p["y"]) if not (undefined(p["x"]) or undefined(p["y"])) \
                 else to_crs.transform(p["lon"], p["lat"])
-            key = (x, y, p["z"], p["slope"], p["aspect"], tuple(h16), wind, temperature)
+            surface = run.snow_surface()
+            key = (x, y, p["z"], p["slope"], p["aspect"], tuple(h16), wind, temperature, surface)
             grid, params, ic = whetgeo_soil(pa, water_table, p["slope"])
             if (grid, params) not in profiles:
                 profiles.append((grid, params))
@@ -549,6 +565,8 @@ def main(argv=None):
                                else round(sky_view_factor(directions, h16, p["slope"], p["aspect"]), 4),
                                "svf_geotop": p["sky"], "site_type": a.site_type, "wind_height": wind,
                                "temperature_height": temperature, "geometry": Point(x, y)})
+                if surface is not None:
+                    surfaces.append((pid,) + surface)
             columns.append((cid, pid, profiles.index((grid, params)) + 1, ics.index(ic) + 1, forcing))
             for v, values in meteo.items():
                 by_point = series.setdefault(forcing, {}).setdefault(v, {})
@@ -588,6 +606,11 @@ def main(argv=None):
                    [(i + 1,) + snow for i, (_, snow) in enumerate(ics) if snow],
                    ["INTEGER", "REAL", "REAL", "REAL", "REAL"],
                    "initial snow, one layer as GEOtop's InitSWE [kg m-2], density [kg m-3], T [K], age [d]")
+        if surfaces:
+            attributes(con, "snow_surface", ["point_id", "fresh_albedo_vis", "fresh_albedo_nir", "roughness",
+                                             "emissivity", "restoring_snowfall"], surfaces,
+                       ["INTEGER", "REAL", "REAL", "REAL", "REAL", "REAL"],
+                       "snow surface of the site, GEOtop's keywords [-, -, m, -, kg m-2]; NULL: the configuration's")
         attributes(con, "columns", ["id", "point_id", "profile_id", "ic_id", "forcing", "note"], columns,
                    ["INTEGER", "INTEGER", "INTEGER", "INTEGER", "TEXT", "TEXT"], "one row per 1D run")
         root = os.path.dirname(os.path.commonpath([os.path.abspath(r) for r in a.runs]))

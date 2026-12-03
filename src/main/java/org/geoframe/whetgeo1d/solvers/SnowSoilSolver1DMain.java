@@ -47,6 +47,7 @@ import org.geoframe.whetgeo1d.core.snowsoil.NewtonSettings;
 import org.geoframe.whetgeo1d.core.snowsoil.SnowHeatProperties;
 import org.geoframe.whetgeo1d.core.snowsoil.RunDiagnostics;
 import org.geoframe.whetgeo1d.core.snowsoil.SnowProcesses;
+import org.geoframe.whetgeo1d.core.snowsoil.SnowSurfaceParameters;
 import org.geoframe.whetgeo1d.core.snowsoil.SnowSoilRestart;
 import org.geoframe.whetgeo1d.core.snowsoil.ThinSnow;
 import org.geoframe.whetgeo1d.snow.GeotopCompaction;
@@ -101,6 +102,7 @@ import oms3.annotations.In;
 import oms3.annotations.Keywords;
 import oms3.annotations.License;
 import oms3.annotations.Out;
+import oms3.annotations.Range;
 import oms3.annotations.Unit;
 
 /**
@@ -330,9 +332,41 @@ public class SnowSoilSolver1DMain extends HMModel {
 	@Description("Albedo of the soil under thin snow, near infrared; NaN: groundAlbedo.")
 	@In
 	public double groundAlbedoNearInfrared = Double.NaN;
-	@Description("Fidelity runs: GEOtop snow keywords replacing the defaults, Keyword=value separated by commas (GeotopSnowParameters).")
+	@Description("Fidelity runs: GEOtop snow keywords replacing the defaults, Keyword=value separated by commas (GeotopSnowParameters). It also brings GEOtop's layering, compaction and percolation: to change only the parameters of the snow surface, use snowFreshAlbedoVis and the options after it.")
 	@In
 	public String geotopSnowParameters = "";
+
+	/*
+	 * SNOW SURFACE OF THE SITE: each option replaces the configuration's value and nothing else.
+	 * Precedence: these options, then geotopSnowParameters, then the case's snow_surface, then the configuration.
+	 */
+	@Description("Albedo of fresh snow in the visible (GEOtop FreshSnowReflVis); NaN: the configuration's, 0.9.")
+	@In
+	@Unit("-")
+	@Range(min = 0.0, max = 1.0)
+	public double snowFreshAlbedoVis = Double.NaN;
+
+	@Description("Albedo of fresh snow in the near infrared (GEOtop FreshSnowReflNIR); NaN: the configuration's, 0.65.")
+	@In
+	@Unit("-")
+	@Range(min = 0.0, max = 1.0)
+	public double snowFreshAlbedoNir = Double.NaN;
+
+	@Description("Aerodynamic roughness length of snow (GEOtop SnowRoughness, given there in mm); NaN: the configuration's, 1e-4 m.")
+	@In
+	@Unit("m")
+	public double snowRoughness = Double.NaN;
+
+	@Description("Longwave emissivity of snow (GEOtop SnowEmissiv); NaN: the configuration's, 0.98.")
+	@In
+	@Unit("-")
+	@Range(min = 0.0, max = 1.0)
+	public double snowEmissivity = Double.NaN;
+
+	@Description("Snowfall that restores the fresh-snow albedo (GEOtop MinPrecToRestoreFreshSnowAlbedo); NaN: the configuration's, 10 mm.")
+	@In
+	@Unit("mm")
+	public double snowfallToRestoreAlbedo = Double.NaN;
 
 	@Description("Absolute tolerance of the heat Newton.")
 	@In
@@ -412,12 +446,6 @@ public class SnowSoilSolver1DMain extends HMModel {
 	@Description("Kavetski partition: smoothing of the transition from snow to rain [K].")
 	@In
 	public double kavetskiSmoothing = 1.0;
-	@Description("Kavetski partition: correction factor of the rainfall (gauge undercatch).")
-	@In
-	public double rainCorrection = 1.0;
-	@Description("Kavetski partition: correction factor of the snowfall (gauge undercatch).")
-	@In
-	public double snowCorrection = 1.0;
 
 	/*
 	 * CASE: the static inputs of a column from the case GeoPackage
@@ -850,6 +878,8 @@ public class SnowSoilSolver1DMain extends HMModel {
 	private DailyCloudiness.Running cloudiness;
 	private IncomingLongwave.ClearSkyEmissivity emissivity;
 	private PrecipitationPartition partition;
+	/** The snow surface of the case's point (snow_surface), NONE without a case or a row. */
+	private SnowSurfaceParameters caseSnowSurface = SnowSurfaceParameters.NONE;
 	private BareSoilTop bareSoilTop;
 	private BareSoilEnergyBalance bareSoilBalance;
 	private BareSoilEnergyBalance.Step bareSoilStep;
@@ -1088,7 +1118,9 @@ public class SnowSoilSolver1DMain extends HMModel {
 		if (stabilityCorrection != null && !stabilityCorrection.isBlank()) {
 			processes = withStability(processes, EnumUtils.fromString(StabilityCorrection.class, stabilityCorrection));
 		}
+		processes = caseSnowSurface.apply(processes);
 		processes = GeotopSnowParameters.parse(geotopSnowParameters).apply(processes);
+		processes = snowSurfaceOptions().apply(processes);
 		if (thinSnowRegime != null && !thinSnowRegime.isBlank()) {
 			processes = processes.withThinSnow(thinSnowRegime.trim().equalsIgnoreCase("none") ? ThinSnow.none()
 					: processes.thinSnow().roughnessThreshold() > 0.0 ? processes.thinSnow() : ThinSnow.geotop());
@@ -1136,7 +1168,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 		emissivity = EnumUtils.fromString(IncomingLongwave.ClearSkyEmissivity.class, clearSkyEmissivity);
 		partition = EnumUtils.fromString(Partition.class, precipitationPartition) == Partition.KAVETSKI
 				? new PrecipitationPartition.Kavetski(kavetskiMeltingTemperature + MELTING_TEMPERATURE,
-						kavetskiSmoothing, rainCorrection, snowCorrection)
+						kavetskiSmoothing)
 				: new PrecipitationPartition.GeotopLinear(rainThreshold + MELTING_TEMPERATURE,
 						snowThreshold + MELTING_TEMPERATURE);
 		bareSoilTop = EnumUtils.fromString(BareSoilTop.class, bareSoilTopType);
@@ -1164,6 +1196,10 @@ public class SnowSoilSolver1DMain extends HMModel {
 		attributes.put("shortwavePenetration", processes.shortwavePenetration().name());
 		if (geotopSnowParameters != null && !geotopSnowParameters.isBlank()) {
 			attributes.put("geotopSnowParameters", geotopSnowParameters.trim());
+		}
+		SnowSurfaceParameters surface = snowSurfaceOptions().orElse(caseSnowSurface);
+		if (!surface.isEmpty()) {
+			attributes.put("snowSurface", surface.toString());
 		}
 		attributes.put("windHeight", Double.toString(windHeight));
 		attributes.put("temperatureHeight", Double.toString(temperatureHeight));
@@ -1384,6 +1420,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 		caseForcing = column.forcing();
 		int ic = caseInitialCondition > 0 ? caseInitialCondition : column.initialConditionId();
 		initialSnow = file.snowInitial(ic).orElse(initialSnow);
+		caseSnowSurface = file.snowSurface(point.id());
 		stationID = point.id();
 		latitude = point.latitude();
 		longitude = point.longitude();
@@ -1398,6 +1435,12 @@ public class SnowSoilSolver1DMain extends HMModel {
 		} finally {
 			CaseGeoPackage.delete(folder);
 		}
+	}
+
+	/** The options of the snow surface given in the .sim; NaN where not given. */
+	private SnowSurfaceParameters snowSurfaceOptions() {
+		return new SnowSurfaceParameters(snowFreshAlbedoVis, snowFreshAlbedoNir, snowRoughness, snowEmissivity,
+				snowfallToRestoreAlbedo);
 	}
 
 	/** Cells the restratification of the configuration may hold. */

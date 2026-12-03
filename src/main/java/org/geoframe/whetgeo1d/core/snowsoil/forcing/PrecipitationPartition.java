@@ -80,20 +80,18 @@ public sealed interface PrecipitationPartition {
 	/**
 	 * Kavetski et al. (2006), the formula of GEOframe's {@code RainSnowSep}
 	 * ({@code RainSnowSeparationPointCase}): snow fraction
-	 * 1/2 - atan((T - T<sub>m</sub>)/m<sub>1</sub>)/π, with the gauge correction
-	 * factors of rain and snow.
+	 * 1/2 - atan((T - T<sub>m</sub>)/m<sub>1</sub>)/π. Without the gauge
+	 * correction factors of {@code RainSnowSep}: the correction of the
+	 * under-catch belongs to the preparation of in-situ data, upstream of the
+	 * column (as {@code GeotopForcingFiles} does), not to the column.
 	 *
 	 * @param meltingTemperature T<sub>m</sub> [K]
 	 * @param smoothing          m<sub>1</sub> [K]
-	 * @param rainCorrection     α<sub>r</sub>
-	 * @param snowCorrection     α<sub>s</sub>
 	 */
-	record Kavetski(double meltingTemperature, double smoothing, double rainCorrection, double snowCorrection)
-			implements PrecipitationPartition {
+	record Kavetski(double meltingTemperature, double smoothing) implements PrecipitationPartition {
 
 		public Kavetski {
-			if (!(meltingTemperature > 0.0) || !(smoothing > 0.0) || !(rainCorrection > 0.0)
-					|| !(snowCorrection > 0.0)) {
+			if (!(meltingTemperature > 0.0) || !(smoothing > 0.0)) {
 				throw new IllegalArgumentException("invalid Kavetski parameters");
 			}
 		}
@@ -101,7 +99,7 @@ public sealed interface PrecipitationPartition {
 		@Override
 		public Split split(double total, double airTemperature) {
 			double snowFraction = 0.5 - Math.atan((airTemperature - meltingTemperature) / smoothing) / Math.PI;
-			return new Split(rainCorrection * total * (1.0 - snowFraction), snowCorrection * total * snowFraction);
+			return new Split(total * (1.0 - snowFraction), total * snowFraction);
 		}
 	}
 }

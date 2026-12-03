@@ -48,7 +48,7 @@ The forcing is GEOtop's own forcing, computed from GEOtop's input files by the t
 |---|---|---|
 | Ta, RH, wind | step means of the meteo file, dated by `Date`; a step that starts at a record also checks it for no value, as GEOtop does | 2e-15 |
 | pressure | 1013.25 e^(−z/8500) hPa | 2e-7 hPa |
-| rain, snow | linear ramp −3.2…3 °C, `SnowCorrFactor` 1.398 applied at the station, split again at the point, times cos β (the flux per unit area of a column normal to the slope) | 5e-7 mm |
+| rain, snow | linear ramp −3.2…3 °C, `SnowCorrFactor` 1.398 (gauge under-catch, from the GEOtop set-up; applied by `GeotopForcingFiles`, not by the column) applied at the station, split again at the point, times cos β (the flux per unit area of a column normal to the slope) | 5e-7 mm |
 | SW beam and diffuse | on the slope: Iqbal clear sky, Erbs diffuse fraction, τ_c from the measured global SW. The point horizon is flat; the station horizon is used only for the cloudiness | 6e-7 W m⁻² |
 | LW in | Idso + Hodges (`LWinParameterization = 4`) with GEOtop's daily cloudiness from the measured SW (`DailyCloudiness.geotopSeries`; the series matches the one GEOtop writes back to 5e-7), and Kimball/Walcek where the series is undefined, as GEOtop | 5e-7 W m⁻² |
 

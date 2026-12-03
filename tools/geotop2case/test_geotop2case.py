@@ -144,6 +144,20 @@ def test_initial_snow(run, tmp_path):
     assert (swe, rho, age) == (23.78, 208.72, 0.0) and t == pytest.approx(273.15 - 21.47)
 
 
+def test_snow_surface(run, tmp_path):
+    out = tmp_path / "case.gpkg"
+    g.main([str(out), str(run), "--epsg", "32632"])
+    with sqlite3.connect(out) as c:  # no snow keyword: no table
+        assert c.execute("SELECT 1 FROM sqlite_master WHERE name = 'snow_surface'").fetchone() is None
+    with open(run / "geotop.inpts", "a") as f:
+        f.write("FreshSnowReflVis = 0.95\nSnowRoughness = 2\nSnowCorrFactor = 1.3\n")
+    g.main([str(out), str(run), "--epsg", "32632"])
+    with sqlite3.connect(out) as c:
+        row = c.execute("SELECT point_id, fresh_albedo_vis, fresh_albedo_nir, roughness, emissivity, "
+                        "restoring_snowfall FROM snow_surface").fetchall()
+    assert row == [(1, 0.95, None, 0.002, None, None)]
+
+
 def test_svf_of_run(run, tmp_path):
     out = tmp_path / "case.gpkg"
     g.main([str(out), str(run), "--epsg", "32632", "--svf-of-run"])

@@ -60,12 +60,27 @@ Names are the component's fields: set them in `parameter{}` as `"snowsoil.<name>
 | `shortwavePenetration` | by configuration | shortwave absorbed below the snow surface (SNOW-7), with more than one snow cell: `Geotop` (fidelity: k = ρ/3 + 50 m⁻¹ of each cell on the cumulative depth, the rest to the top soil cell, none at the surface), `Visible` (recommended: the near infrared stays in the surface balance; the visible is compounded cell by cell with Crocus's β₁ = max(40, 0.00192 ρ/√d) m⁻¹, d = 0.5 mm, the rest to the top soil cell), `Compounded` (all the net shortwave compounded cell by cell with GEOtop's k; does not converge in the time step at hourly steps under the 2 cm surface cell), `None` (all at the surface) |
 | `windHeight`, `temperatureHeight` | 2, 2 m | measurement heights |
 | `groundAlbedo` | 0.2 | albedo of the soil under thin snow |
+| `geotopSnowParameters` | empty | fidelity runs: GEOtop snow keywords, `Keyword=value` separated by commas. It also brings GEOtop's layering, compaction and percolation |
 | `heatTolerance`, `heatMaxIterations`, `heatPicardIterations` | 1e-3 J m⁻², 50, 1 | Newton settings of the heat step |
 | `soilWaterMode` | `Richards` | `Richards`, or `Fixed`: suction fixed at its initial value, heat only (GEOtop `WaterBalance = 0`); the water leaving the pack is then only reported |
 
 ### Site
 
 `latitude` and `longitude` [deg], `standardTime` (offset of local standard time from UTC [h], used only for the sun), `elevation` [m].
+
+### Snow surface of the site
+
+Each option replaces the value of the configuration and leaves the rest of it as it is: a recommended run with a site's own albedo stays a recommended run. Not given (NaN): the configuration's value.
+
+| Option | Unit | GEOtop keyword | Configuration's value |
+|---|---|---|---|
+| `snowFreshAlbedoVis` | – | `FreshSnowReflVis` | 0.9 |
+| `snowFreshAlbedoNir` | – | `FreshSnowReflNIR` | 0.65 |
+| `snowRoughness` | m | `SnowRoughness` (mm) | 1e-4 m |
+| `snowEmissivity` | – | `SnowEmissiv` | 0.98 |
+| `snowfallToRestoreAlbedo` | mm | `MinPrecToRestoreFreshSnowAlbedo` | 10 mm |
+
+The values can also come from the case: the table `snow_surface` of the case GeoPackage, written by `tools/geotop2case` from the keywords a GEOtop run gives. Precedence, from the strongest: these options, `geotopSnowParameters`, the case's `snow_surface`, the configuration.
 
 ### Soil grid
 
@@ -110,7 +125,9 @@ How the longwave is estimated when it is missing:
 Precipitation split (`precipitationPartition`):
 
 - `Geotop Linear`, with `rainThreshold` 3 °C and `snowThreshold` −1 °C;
-- `Kavetski`, as RainSnowSep, with `kavetskiMeltingTemperature`, `kavetskiSmoothing`, `rainCorrection` and `snowCorrection`.
+- `Kavetski`, as RainSnowSep, with `kavetskiMeltingTemperature` and `kavetskiSmoothing`.
+
+Correction factors of rain and snow: not in the column. They correct the under-catch of in-situ gauges (mostly snow in wind), so they belong to the gauge data, not to the physics of the column, and do not apply to reanalyses or to data already corrected. Since the factor depends on the phase, the correction goes with the split, upstream of the column: give the column `inRainfall` and `inSnowfall` already split and corrected. `GeotopForcingFiles` does it from a GEOtop run, with `rainCorrection` and `snowCorrection` in its `forcing.properties` (GEOtop's `RainCorrFactor` and `SnowCorrFactor`).
 
 Fidelity path: feed GEOtop's hourly point output to the component:
 

@@ -133,7 +133,7 @@ public class ForcingEstimatesTest {
 		PrecipitationPartition.Split s = g.split(10.0, T0 + 1.0);
 		assertEquals(5.0, s.rain(), 1e-12);
 		assertEquals(5.0, s.snow(), 1e-12);
-		PrecipitationPartition.Kavetski k = new PrecipitationPartition.Kavetski(T0, 1.0, 1.0, 1.0);
+		PrecipitationPartition.Kavetski k = new PrecipitationPartition.Kavetski(T0, 1.0);
 		PrecipitationPartition.Split half = k.split(4.0, T0);
 		assertEquals(2.0, half.snow(), 1e-12);
 		assertEquals(4.0, half.rain() + half.snow(), 1e-12);

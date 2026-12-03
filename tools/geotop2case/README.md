@@ -39,6 +39,7 @@ It reads what GEOtop 3.0 reads, with GEOtop's precedence and defaults:
 - **Soil:** one control volume per GEOtop layer, in SI units.
 - **`columns`** (with `forcing`, NULL without `--forcing`) and **`provenance`**, with the SHA-256 of every file read.
 - **`snow_initial`:** GEOtop's `InitSWE`, `InitSnowDensity`, `InitSnowTemp` and `InitSnowAge` (defaults 200 kg m⁻³, −3 °C, 0 d) for the runs with `InitSWE` > 0, by initial condition.
+- **`snow_surface`:** the snow surface of the site, by point, from the keywords the run gives: `FreshSnowReflVis`, `FreshSnowReflNIR`, `SnowRoughness` (mm → m), `SnowEmissiv`, `MinPrecToRestoreFreshSnowAlbedo`. A keyword the run does not give is NULL, and the column then takes its configuration's value. No table when the run gives none of them. `RainCorrFactor` and `SnowCorrFactor` are not written: they correct the gauge data and go to `GeotopForcingFiles`.
 - Named grids and pit profiles of the snow are added afterwards with `tools/caseedit`.
 - **Warnings** (on stderr): a meteo column declared in `geotop.inpts` but absent from the file (that series is not written), and, with `--series`, a series the column cannot run without (air temperature, relative humidity, wind). `CaseGeoPackage`'s check covers the static part of the case only.
 - **No `.sim` is written**: start from `cases/snowsoil/friuli/snowsoil_friuli_terrain.sim` and change the case file, the series folder, the dates and the readers of the series the case has.
