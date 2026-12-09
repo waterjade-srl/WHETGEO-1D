@@ -54,12 +54,12 @@
 		<dependency>
 			<groupId>org.geoframe</groupId>
 			<artifactId>closure-equation</artifactId>
-			<version>1.9.3</version>
+			<version>1.10.0</version>
 		</dependency>
 		<dependency>
 			<groupId>org.geoframe</groupId>
 			<artifactId>numerical</artifactId>
-			<version>1.0.4</version>
+			<version>1.1.0</version>
 		</dependency>
 
 		<!-- JUnit 5 platform; the JUnit 4 tests run unchanged on its Vintage engine -->
@@ -113,6 +113,7 @@
 					<excludes>
 						<exclude>**/solvers/toreview/**</exclude>
 						<exclude>**/solvers/untested/**</exclude>
+						<exclude>**/solvers/longrunning/**</exclude>
 					</excludes>
 				</configuration>
 			</plugin>

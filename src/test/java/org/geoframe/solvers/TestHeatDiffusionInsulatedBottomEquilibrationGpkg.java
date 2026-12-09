@@ -22,6 +22,10 @@ package org.geoframe.solvers;
 import java.util.Date;
 import java.util.Map;
 
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition;
 import org.geoframe.whetgeo1d.solvers.HeatDiffusionSolver1D;
@@ -96,10 +100,10 @@ public class TestHeatDiffusionInsulatedBottomEquilibrationGpkg extends WGTestCas
 		solver.inParameterID = inputsHandler.parameterID;
 		solver.beta0 = -766.45;
 		solver.referenceTemperatureSWRC = 278.15;
-		solver.typeClosureEquation = new String[] { "Van Genuchten" };
-		solver.typeEquationState = new String[] { "SoilInternalEnergy" };
-		solver.typeThermalConductivity = new String[] { "Cosenza" };
-		solver.interfaceThermalConductivityModel = "max";
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.VAN_GENUCHTEN };
+		solver.equationStateModel = new StateEquationModel[] { StateEquationModel.SOIL_INTERNAL_ENERGY };
+		solver.thermalConductivityModel = new CE_MODEL[] { CE_MODEL.SOIL_THERMAL_CONDUCTIVITY_COSENZA };
+		solver.interfaceThermalConductivityType = SIC_TYPE.MAX;
 		solver.topBCType = topBC;
 		solver.bottomBCType = bottomBC;
 		solver.delta = 0;
@@ -125,21 +129,7 @@ public class TestHeatDiffusionInsulatedBottomEquilibrationGpkg extends WGTestCas
 				var writer = new Whetgeo1DOutputsHandler(outputPath, 500)) {
 			progressMonitor.beginTask(" -> Running test", -1);
 
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
-			// snapshot of the per-layer SWRC parameters, so the output gpkg is
-			// self-contained (e.g. for chart annotations) without needing the input gpkg
-			writer.parameterID = inputsHandler.parameterID;
-			writer.swrcThetaS = inputsHandler.thetaS;
-			writer.swrcThetaR = inputsHandler.thetaR;
-			writer.swrcKs = inputsHandler.Ks;
-			writer.swrcN = inputsHandler.par1SWRC;
-			writer.swrcAlpha = inputsHandler.par2SWRC;
-			writer.topBCType = topBC.name();
-			writer.bottomBCType = bottomBC.name();
+			writer.describe(inputsHandler, topBC, bottomBC);
 
 			while (topBCIterator.next() && bottomBCIterator.next()) {
 				long timestamp = topBCIterator.timestamp();
@@ -172,6 +162,10 @@ public class TestHeatDiffusionInsulatedBottomEquilibrationGpkg extends WGTestCas
 			}
 			progressMonitor.done();
 		}
+
+		// regression against the accepted output of this same run: the column once a
+		// day at 00:00 UTC, to keep the reference small, the scalars at every step
+		assertOutputMatchesReference(outputPath, "Check_HeatDiffusionInsulatedBottomEquilibration.gpkg", "(timestamp / 3600000) % 24 = 0");
 
 		// check that the energy error is small enough to be considered negligible
 		assertTrue("energy balance residual too large: " + maxAbsEnergyError, maxAbsEnergyError < 1e-3);

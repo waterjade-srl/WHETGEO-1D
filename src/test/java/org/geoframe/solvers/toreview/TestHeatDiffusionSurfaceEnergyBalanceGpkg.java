@@ -24,6 +24,14 @@ import java.nio.file.Path;
 import java.util.Date;
 import java.util.Map;
 
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceAlbedo.SurfaceAlbedoModel;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceEmissivity.SurfaceEmissivityModel;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceAereodynamicResistance.SurfaceAereodynamicResistanceType;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceWaterVaporResistance.SurfaceWaterVaporResistanceModel;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.solvers.HeatDiffusionSolverWithSurfaceEnergyBalance1D;
@@ -86,15 +94,15 @@ public class TestHeatDiffusionSurfaceEnergyBalanceGpkg extends WGTestCase {
 		solver.surfaceZeroHeightDisplacement = 0.0;
 		solver.inEquationStateID = inputsHandler.equationStateID;
 		solver.inParameterID = inputsHandler.parameterID;
-		solver.typeClosureEquation = new String[] { "Van Genuchten" };
-		solver.typeEquationState = new String[] { "SoilInternalEnergy" };
-		solver.typeThermalConductivity = new String[] { "Cosenza" };
-		solver.interfaceThermalConductivityModel = "max";
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.VAN_GENUCHTEN };
+		solver.equationStateModel = new StateEquationModel[] { StateEquationModel.SOIL_INTERNAL_ENERGY };
+		solver.thermalConductivityModel = new CE_MODEL[] { CE_MODEL.SOIL_THERMAL_CONDUCTIVITY_COSENZA };
+		solver.interfaceThermalConductivityType = SIC_TYPE.MAX;
 		solver.bottomBCType = bottomBC;
-		solver.surfaceAlbedoType = "Constant";
-		solver.surfaceEmissivityType = "Constant";
-		solver.surfaceAereodynamicResistanceType = "NeutralCondition";
-		solver.surfaceWaterVaporResistanceType = "Feddes";
+		solver.surfaceAlbedoType = SurfaceAlbedoModel.CONSTANT;
+		solver.surfaceEmissivityType = SurfaceEmissivityModel.CONSTANT;
+		solver.surfaceAereodynamicResistanceType = SurfaceAereodynamicResistanceType.NeutralCondition;
+		solver.surfaceWaterVaporResistanceType = SurfaceWaterVaporResistanceModel.FEDDES;
 		solver.h1 = 0.1;
 		solver.h2 = -5.0;
 		solver.h3 = -15;
@@ -124,11 +132,8 @@ public class TestHeatDiffusionSurfaceEnergyBalanceGpkg extends WGTestCase {
 
 			writer.writeIntervalMinutes = 60 * 24; // write every day
 
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
+			// the top is the surface energy budget, which has no boundary condition type
+			writer.describe(inputsHandler, null, bottomBC);
 
 			int iterCount = 0;
 			while (airTIter.next()) {
@@ -176,9 +181,9 @@ public class TestHeatDiffusionSurfaceEnergyBalanceGpkg extends WGTestCase {
 				db.open(outputsPath);
 				String sql = """
 						SELECT eta, avg(temperature), avg(internal_energy), avg(theta)
-						FROM output_state
-						WHERE eta = (SELECT min(eta) FROM output_state)
-						   OR eta = (SELECT max(eta) FROM output_state)
+						FROM geoframe_whetgeo1d_output_state
+						WHERE eta = (SELECT min(eta) FROM geoframe_whetgeo1d_output_state)
+						   OR eta = (SELECT max(eta) FROM geoframe_whetgeo1d_output_state)
 						GROUP BY eta
 						order by eta
 						""";

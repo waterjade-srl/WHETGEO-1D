@@ -26,6 +26,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.snowsoil.verification.UniformSoil;
 import org.geoframe.whetgeo1d.snow.SnowCell;
@@ -75,10 +79,10 @@ public class SnowSoilHeatDriverSoilOnlyTest {
 		solver.inParameterID = SOIL.zeros();
 		solver.beta0 = -766.45;
 		solver.referenceTemperatureSWRC = 278.15;
-		solver.typeClosureEquation = new String[] { "Van Genuchten" };
-		solver.typeEquationState = new String[] { "SoilInternalEnergy" };
-		solver.typeThermalConductivity = new String[] { "Cosenza" };
-		solver.interfaceThermalConductivityModel = "max";
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.VAN_GENUCHTEN };
+		solver.equationStateModel = new StateEquationModel[] { StateEquationModel.SOIL_INTERNAL_ENERGY };
+		solver.thermalConductivityModel = new CE_MODEL[] { CE_MODEL.SOIL_THERMAL_CONDUCTIVITY_COSENZA };
+		solver.interfaceThermalConductivityType = SIC_TYPE.MAX;
 		solver.topBCType = top;
 		solver.bottomBCType = bottom;
 		solver.delta = 0;

@@ -35,11 +35,13 @@ import java.util.Objects;
 
 import org.geoframe.whetgeo1d.snow.SnowThermalConductivity;
 
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
 
 import org.geoframe.closureequation.closureequation.Parameters;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
 import org.geoframe.closureequation.equationstate.EquationState;
 import org.geoframe.closureequation.interfaceconductivity.InterfaceConductivity;
 import org.geoframe.closureequation.interfaceconductivity.InterfaceConductivityWeightedHarmonicMean;
@@ -162,15 +164,18 @@ public final class SnowSoilHeatDriver {
 			// TOP_DIRICHLET always: the soil top face is computed as WHETGEO does only
 			// when the soil is the surface under an imposed temperature; otherwise the
 			// driver overwrites it or the boundary condition does not read it
-			soilQuantities = new ComputeQuantitiesInternalEnergy(soil.typeClosureEquation(),
-					soil.typeEquationState(), soil.typeThermalConductivity(),
-					soil.interfaceThermalConductivityModel(), DiffusionBoundaryConditionType.TOP_DIRICHLET,
+			soilQuantities = new ComputeQuantitiesInternalEnergy(
+					ModelNames.parseAll(SWRC_MODEL.class, soil.typeClosureEquation()),
+					ModelNames.parseAll(StateEquationModel.class, soil.typeEquationState()),
+					ModelNames.parseAll(CE_MODEL.class, soil.typeThermalConductivity()),
+					ModelNames.parse(SIC_TYPE.class, soil.interfaceThermalConductivityModel()),
+					DiffusionBoundaryConditionType.TOP_DIRICHLET,
 					bottomType, column.variables(), column.geometry(), soil.parameters());
 			closures.addAll(soilQuantities.getInternalEnergyStateEquation());
 			retention = new IceAwareRetention(soil.parameters());
 			freezingSoil = new boolean[soil.typeEquationState().length];
 			for (int k = 0; k < freezingSoil.length; k++) {
-				freezingSoil[k] = EnumUtils.fromString(StateEquationModel.class,
+				freezingSoil[k] = ModelNames.parse(StateEquationModel.class,
 						soil.typeEquationState()[k]) == StateEquationModel.FREEZING_SOIL_INTERNAL_ENERGY;
 			}
 		} else {

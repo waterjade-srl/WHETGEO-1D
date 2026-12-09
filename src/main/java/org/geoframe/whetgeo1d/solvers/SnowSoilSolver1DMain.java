@@ -73,7 +73,7 @@ import org.geoframe.whetgeo1d.core.snowsoil.SoilWaterDriver;
 import org.geoframe.whetgeo1d.core.snowsoil.forcing.PrecipitationPartition;
 import org.geoframe.whetgeo1d.core.snowsoil.forcing.SolarGeometry;
 import org.geoframe.whetgeo1d.core.snowsoil.forcing.StandardAtmosphere;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
+import org.geoframe.whetgeo1d.core.snowsoil.ModelNames;
 import org.geoframe.whetgeo1d.io.snowsoil.CaseGeoPackage;
 import org.geoframe.whetgeo1d.io.snowsoil.OutputOptions;
 import org.geoframe.whetgeo1d.io.snowsoil.RunHeader;
@@ -1112,7 +1112,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 	/* ---------------------------------------------------------------- setup */
 
 	private void setup() throws Exception {
-		Configuration config = EnumUtils.fromString(Configuration.class, configuration);
+		Configuration config = ModelNames.parse(Configuration.class, configuration);
 		boolean fidelity = config == Configuration.FIDELITY;
 		SoilGridInputs grid;
 		if (caseFile != null && !caseFile.isBlank()) {
@@ -1146,13 +1146,13 @@ public class SnowSoilSolver1DMain extends HMModel {
 				typeEquationState, typeThermalConductivity, interfaceThermalConductivityModel, parameters);
 
 		SoilWaterProperties water = null;
-		if (EnumUtils.fromString(SoilWaterMode.class, soilWaterMode) == SoilWaterMode.RICHARDS) {
+		if (ModelNames.parse(SoilWaterMode.class, soilWaterMode) == SoilWaterMode.RICHARDS) {
 			water = new SoilWaterProperties(typeWaterClosureEquation, typeWaterEquationState, typeUHCModel,
 					typeUHCTemperatureModel,
 					interfaceHydraulicConductivityModel == null || interfaceHydraulicConductivityModel.isBlank()
 							? (fidelity ? SoilWaterDriver.GEOTOP_INTERFACE : "max")
 							: interfaceHydraulicConductivityModel,
-					RichardsBoundaryConditionType.fromString(soilWaterBottomType), waterNewtonTolerance,
+					ModelNames.parse(RichardsBoundaryConditionType.class, soilWaterBottomType), waterNewtonTolerance,
 					waterMaxIterations, 1, waterMaxSubstep, iceImpedance);
 		}
 
@@ -1160,7 +1160,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 		SnowProcesses processes = fidelity ? SnowProcesses.geotop(eos, windHeight, temperatureHeight)
 				: SnowProcesses.recommended(eos, windHeight, temperatureHeight);
 		if (stabilityCorrection != null && !stabilityCorrection.isBlank()) {
-			processes = withStability(processes, EnumUtils.fromString(StabilityCorrection.class, stabilityCorrection));
+			processes = withStability(processes, ModelNames.parse(StabilityCorrection.class, stabilityCorrection));
 		}
 		processes = caseSnowSurface.apply(processes);
 		processes = GeotopSnowParameters.parse(geotopSnowParameters).apply(processes);
@@ -1181,22 +1181,22 @@ public class SnowSoilSolver1DMain extends HMModel {
 			processes = processes.withSlopeAngle(Math.toRadians(slope));
 		}
 		if (skinNode != null && !skinNode.isBlank()) {
-			processes = processes.withSkin(EnumUtils.fromString(SkinNode.class, skinNode.trim()));
+			processes = processes.withSkin(ModelNames.parse(SkinNode.class, skinNode.trim()));
 		}
 		if (shortwavePenetration != null && !shortwavePenetration.isBlank()) {
 			processes = processes.withShortwavePenetration(
-					EnumUtils.fromString(ShortwavePenetration.class, shortwavePenetration.trim()));
+					ModelNames.parse(ShortwavePenetration.class, shortwavePenetration.trim()));
 		}
 		SnowThermalConductivity conductivity = snowThermalConductivity == null || snowThermalConductivity.isBlank()
 				? (fidelity ? SnowThermalConductivity.COSENZA : SnowThermalConductivity.JORDAN_1991)
-				: EnumUtils.fromString(SnowThermalConductivity.class, snowThermalConductivity);
+				: ModelNames.parse(SnowThermalConductivity.class, snowThermalConductivity);
 		int capacity = maxSnowCells > 0 ? maxSnowCells : (fidelity ? 10 : 11);
 		SnowHeatProperties.FaceConductance faces = faceConductance == null || faceConductance.isBlank()
 				? (fidelity ? SnowHeatProperties.FaceConductance.GEOTOP_MEAN_OF_ARGUMENTS
 						: SnowHeatProperties.FaceConductance.HARMONIC_MEAN)
-				: EnumUtils.fromString(SnowHeatProperties.FaceConductance.class, faceConductance);
+				: ModelNames.parse(SnowHeatProperties.FaceConductance.class, faceConductance);
 		SnowHeatProperties heat = new SnowHeatProperties(eos, conductivity, capacity, faces);
-		bottomType = DiffusionBoundaryConditionType.fromString(bottomBCType);
+		bottomType = ModelNames.parse(DiffusionBoundaryConditionType.class, bottomBCType);
 		if (bottomType.name().startsWith("TOP")) {
 			throw new IllegalArgumentException("bottomBCType must be a bottom condition, got " + bottomBCType);
 		}
@@ -1209,13 +1209,13 @@ public class SnowSoilSolver1DMain extends HMModel {
 		site = SolarGeometry.ofDegrees(latitude, longitude, standardTime);
 		clouds = CloudTransmissivity.flat(site);
 		cloudiness = new DailyCloudiness.Running();
-		emissivity = EnumUtils.fromString(IncomingLongwave.ClearSkyEmissivity.class, clearSkyEmissivity);
-		partition = EnumUtils.fromString(Partition.class, precipitationPartition) == Partition.KAVETSKI
+		emissivity = ModelNames.parse(IncomingLongwave.ClearSkyEmissivity.class, clearSkyEmissivity);
+		partition = ModelNames.parse(Partition.class, precipitationPartition) == Partition.KAVETSKI
 				? new PrecipitationPartition.Kavetski(kavetskiMeltingTemperature + MELTING_TEMPERATURE,
 						kavetskiSmoothing)
 				: new PrecipitationPartition.GeotopLinear(rainThreshold + MELTING_TEMPERATURE,
 						snowThreshold + MELTING_TEMPERATURE);
-		bareSoilTop = EnumUtils.fromString(BareSoilTop.class, bareSoilTopType);
+		bareSoilTop = ModelNames.parse(BareSoilTop.class, bareSoilTopType);
 		if (bareSoilTop == BareSoilTop.ENERGY_BALANCE) {
 			double nir = Double.isNaN(groundAlbedoNearInfrared) ? groundAlbedo : groundAlbedoNearInfrared;
 			bareSoilBalance = new BareSoilEnergyBalance(
@@ -1228,7 +1228,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 			topThetaS = thetaS[id];
 			topWaterContent = water == null ? null : SoilWaterContent.vanGenuchten(soil);
 		}
-		snowTop = EnumUtils.fromString(SnowTop.class, snowTopType);
+		snowTop = ModelNames.parse(SnowTop.class, snowTopType);
 
 		Map<String, String> attributes = new LinkedHashMap<>();
 		attributes.put("snowThermalConductivity", conductivity.name());
@@ -1247,7 +1247,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 		}
 		attributes.put("windHeight", Double.toString(windHeight));
 		attributes.put("temperatureHeight", Double.toString(temperatureHeight));
-		attributes.put("soilWaterMode", EnumUtils.fromString(SoilWaterMode.class, soilWaterMode).name());
+		attributes.put("soilWaterMode", ModelNames.parse(SoilWaterMode.class, soilWaterMode).name());
 		attributes.put("bareSoilTop", bareSoilTop.name());
 		if (bareSoilBalance != null) {
 			attributes.put("soilRoughness", Double.toString(soilRoughness));
@@ -1315,7 +1315,7 @@ public class SnowSoilSolver1DMain extends HMModel {
 	 */
 	private void startController(Map<String, String> attributes) throws IOException {
 		StepControlSettings settings = StepControlSettings.defaults().withMaxHalvings(maxHalvings)
-				.withOnFailure(EnumUtils.fromString(FailurePolicy.class, onNonConvergence))
+				.withOnFailure(ModelNames.parse(FailurePolicy.class, onNonConvergence))
 				.withRestartInterval(restartInterval);
 		StringBuilder entries = new StringBuilder("configuration=" + outRunHeader.configuration() + "\n");
 		attributes.forEach((key, value) -> {

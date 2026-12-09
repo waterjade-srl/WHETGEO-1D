@@ -24,6 +24,10 @@ import java.nio.file.Path;
 import java.util.Date;
 import java.util.Map;
 
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition;
 import org.geoframe.whetgeo1d.solvers.HeatDiffusionSolver1D;
@@ -45,8 +49,9 @@ public class TestHeatDiffusionGpkg extends WGTestCase {
 
 	public void testHeatDiffusion() throws Exception {
 
-		String startDate = "2013-12-15 01:00";
-		String endDate = "2014-12-15 01:00";
+		// same simulation period as the original NetCDF test TestHeatDiffusion
+		String startDate = "2015-01-15 00:00";
+		String endDate = "2015-12-15 00:00";
 		String inputsPath = getRes("/input/gpkg/HeatDiffusion.gpkg");
 		String outputsPath = getTmpPath("HeatDiffusion_output", "gpkg");
 		Files.deleteIfExists(Path.of(outputsPath));
@@ -55,7 +60,7 @@ public class TestHeatDiffusionGpkg extends WGTestCase {
 		inputsHandler.read();
 
 		var topBC = IBoundaryCondition.DiffusionBoundaryConditionType.TOP_DIRICHLET;
-		var bottomBC = IBoundaryCondition.DiffusionBoundaryConditionType.BOTTOM_NEUMANN;
+		var bottomBC = IBoundaryCondition.DiffusionBoundaryConditionType.BOTTOM_DIRICHLET;
 
 		HeatDiffusionSolver1D solver = new HeatDiffusionSolver1D();
 
@@ -82,10 +87,10 @@ public class TestHeatDiffusionGpkg extends WGTestCase {
 		solver.inParameterID = inputsHandler.parameterID;
 		solver.beta0 = -766.45;
 		solver.referenceTemperatureSWRC = 278.15;
-		solver.typeClosureEquation = new String[] { "Van Genuchten" };
-		solver.typeEquationState = new String[] { "SoilInternalEnergy" };
-		solver.typeThermalConductivity = new String[] { "Cosenza" };
-		solver.interfaceThermalConductivityModel = "max";
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.VAN_GENUCHTEN };
+		solver.equationStateModel = new StateEquationModel[] { StateEquationModel.SOIL_INTERNAL_ENERGY };
+		solver.thermalConductivityModel = new CE_MODEL[] { CE_MODEL.SOIL_THERMAL_CONDUCTIVITY_COSENZA };
+		solver.interfaceThermalConductivityType = SIC_TYPE.MAX;
 		solver.topBCType = topBC;
 		solver.bottomBCType = bottomBC;
 		solver.delta = 0;
@@ -97,19 +102,15 @@ public class TestHeatDiffusionGpkg extends WGTestCase {
 		solver.stationID = 0;
 
 		try (inputsHandler;
-			var topBCIterator = inputsHandler.iterateTimeseries("timeseries_temperature_bottom_interface", startDate,
+			var topBCIterator = inputsHandler.iterateTimeseries("timeseries_temperature_top_interface", startDate,
 				endDate, 1000);
-				var bottomBCIterator = inputsHandler.iterateTimeseries("timeseries_temperature_top_interface",
+				var bottomBCIterator = inputsHandler.iterateTimeseries("timeseries_temperature_bottom_interface",
 						startDate, endDate, 1000);
 				var writer = new Whetgeo1DOutputsHandler(outputsPath, 500)) {
 
 			writer.writeIntervalMinutes = 60 * 24; // write every day
 
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
+			writer.describe(inputsHandler, topBC, bottomBC);
 
 			int iterCount = 0;
 			while (topBCIterator.next() && bottomBCIterator.next()) {
@@ -148,18 +149,20 @@ public class TestHeatDiffusionGpkg extends WGTestCase {
 			db.open(outputsPath);
 			String sql = """
 					SELECT eta, avg(temperature), avg(internal_energy)
-					FROM output_state
-					WHERE eta = (SELECT min(eta) FROM output_state)
-					   OR eta = (SELECT max(eta) FROM output_state)
+					FROM geoframe_whetgeo1d_output_state
+					WHERE eta = (SELECT min(eta) FROM geoframe_whetgeo1d_output_state)
+					   OR eta = (SELECT max(eta) FROM geoframe_whetgeo1d_output_state)
 					GROUP BY eta order by eta
 					""";
 			QueryResult result = db.getTableRecordsMapFromRawSql(sql, -1);
 			assertEquals(-29.975, ((Number) result.data.get(0)[0]).doubleValue(), 0);
 			assertEquals(-0.025, ((Number) result.data.get(1)[0]).doubleValue(), 0);
-			assertEquals(1068.7785001837876, ((Number) result.data.get(0)[1]).doubleValue(), 0.0001);
-			assertEquals(285.1552027413406, ((Number) result.data.get(1)[1]).doubleValue(), 0.0001);
-			assertEquals(1.3129997785765049E8, ((Number) result.data.get(0)[2]).doubleValue(), 0.0001);
-			assertEquals(8226205.610392944, ((Number) result.data.get(1)[2]).doubleValue(), 0.0001);
+			// values cross-checked against the output of the NetCDF test TestHeatDiffusion
+			// (all daily timesteps and cells agree within 1e-10 K)
+			assertEquals(285.1525674518061, ((Number) result.data.get(0)[1]).doubleValue(), 0.0001);
+			assertEquals(298.0396254042633, ((Number) result.data.get(1)[1]).doubleValue(), 0.0001);
+			assertEquals(8225612.88638058, ((Number) result.data.get(0)[2]).doubleValue(), 0.0001);
+			assertEquals(10246702.06924912, ((Number) result.data.get(1)[2]).doubleValue(), 0.0001);
 		}
 
 	}

@@ -23,10 +23,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.closureequation.equationstate.EquationState;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.derivedquantities.ComputeQuantitiesRichards;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
 import org.geoframe.whetgeo1d.core.finitevolume.Richards1DKernel;
 import org.geoframe.whetgeo1d.core.state.SubStepping;
 import org.geoframe.whetgeo1d.core.state.WGGeometry;
@@ -145,9 +150,12 @@ public final class SoilWaterDriver {
 
 	private ComputeQuantitiesRichards quantities(SoilWaterProperties water, RichardsBoundaryConditionType top,
 			SoilHeatSetup soil) {
-		return new ComputeQuantitiesRichards(water.typeClosureEquation(), water.typeEquationState(),
-				water.typeUHCModel(), water.typeUHCTemperatureModel(),
-				geotopInterface ? "max" : water.interfaceHydraulicConductivityModel(), top,
+		return new ComputeQuantitiesRichards(ModelNames.parseAll(SWRC_MODEL.class, water.typeClosureEquation()),
+				ModelNames.parseAll(StateEquationModel.class, water.typeEquationState()),
+				ModelNames.parseAll(CE_MODEL.class, water.typeUHCModel()),
+				ModelNames.parse(UHC_TEMPERATURE_MODEL.class, water.typeUHCTemperatureModel()),
+				geotopInterface ? SIC_TYPE.MAX : ModelNames.parse(SIC_TYPE.class, water.interfaceHydraulicConductivityModel()),
+				top,
 				water.bottomType(), variables, geometry, soil.parameters());
 	}
 

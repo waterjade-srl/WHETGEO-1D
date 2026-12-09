@@ -27,7 +27,6 @@ import java.util.Objects;
 
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 import org.geoframe.whetgeo1d.snow.FreshSnow;
 import org.geoframe.whetgeo1d.snow.LiquidWaterPercolation;
 import org.geoframe.whetgeo1d.snow.MeltShrinkage;
@@ -196,7 +195,7 @@ public final class SnowSoilSolver {
 	private static boolean[] freezingIds(SoilHeatSetup soil) {
 		boolean[] result = new boolean[soil.typeEquationState().length];
 		for (int k = 0; k < result.length; k++) {
-			result[k] = EnumUtils.fromString(StateEquationModel.class,
+			result[k] = ModelNames.parse(StateEquationModel.class,
 					soil.typeEquationState()[k]) == StateEquationModel.FREEZING_SOIL_INTERNAL_ENERGY;
 		}
 		return result;
