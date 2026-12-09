@@ -36,7 +36,7 @@ import java.util.Properties;
 
 import org.geoframe.whetgeo1d.core.snowsoil.forcing.Horizon;
 import org.geoframe.whetgeo1d.core.snowsoil.forcing.IncomingLongwave;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
+import org.geoframe.whetgeo1d.core.snowsoil.ModelNames;
 
 /**
  * <b>Temporary: to be evaluated for the GEOframe components.</b> Writes the
@@ -109,7 +109,7 @@ public final class GeotopForcingFiles {
 				number(p, "skyViewFactor"),
 				new GeotopPrecipitation(number(p, "rainThreshold"), number(p, "snowThreshold"),
 						number(p, "rainCorrection"), number(p, "snowCorrection")),
-				EnumUtils.fromString(IncomingLongwave.ClearSkyEmissivity.class, p.getProperty("clearSkyEmissivity")));
+				ModelNames.parse(IncomingLongwave.ClearSkyEmissivity.class, p.getProperty("clearSkyEmissivity")));
 		if (!Boolean.parseBoolean(p.getProperty("precipitationOnSlope", "true").trim())) {
 			forcing.precipitationPerHorizontalArea();
 		}

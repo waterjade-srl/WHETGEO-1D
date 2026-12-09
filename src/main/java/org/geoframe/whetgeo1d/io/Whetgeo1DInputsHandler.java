@@ -19,11 +19,13 @@
 package org.geoframe.whetgeo1d.io;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -121,6 +123,17 @@ public class Whetgeo1DInputsHandler implements AutoCloseable {
 	public static final String COL_SWRC_MELTING_T = "meltingT";
 	public static final String COL_SWRC_N = "n";
 	public static final String COL_SWRC_ALPHA = "alpha";
+	// retention curve parameters of the other models, mapped to their slots in the
+	// TABLE_DICTIONARY table (Brooks-Corey: n, psiD; Kosugi: psiMedian, sigma;
+	// Romano: w, sigma1, sigma2, h1, h2)
+	public static final String COL_SWRC_PSI_D = "psiD";
+	public static final String COL_SWRC_PSI_MEDIAN = "psiMedian";
+	public static final String COL_SWRC_SIGMA = "sigma";
+	public static final String COL_SWRC_W = "w";
+	public static final String COL_SWRC_SIGMA1 = "sigma1";
+	public static final String COL_SWRC_SIGMA2 = "sigma2";
+	public static final String COL_SWRC_H1 = "h1";
+	public static final String COL_SWRC_H2 = "h2";
 	public static final String COL_SWRC_ALPHA_SPECIFIC_STORAGE = "alphaSpecificStorage";
 	public static final String COL_SWRC_BETA_SPECIFIC_STORAGE = "betaSpecificStorage";
 	public static final String COL_SWRC_KS = "Ks";
@@ -444,30 +457,35 @@ public class Whetgeo1DInputsHandler implements AutoCloseable {
 			return null;
 		});
 
-		// column names that may map to parXSWRC via the dictionary
-		final Map<String, String> parTypeToCol = new HashMap<>();
-		for (String col : List.of(COL_SWRC_N, COL_SWRC_ALPHA)) {
-			String parType = colToParType.get(col);
-			if (parType != null) {
-				parTypeToCol.putIfAbsent(parType, col);
-			}
-		}
-
 		// Discover which columns are actually present in the table
 		Set<String> existingCols = new HashSet<>();
 		for (String[] col : db.getTableColumns(SqlName.m(TABLE_SWRC_PARAMETERS))) {
 			existingCols.add(col[0]);
 		}
 
-		// Build dynamic SELECT: id first, then every known column that exists
+		// The retention curve parameters: every dictionary entry whose column exists
+		// in the table fills its slot (par1..par5). Entries of models whose columns
+		// are absent are ignored, so one dictionary can list every model.
+		final Map<String, Integer> slotCols = new LinkedHashMap<>(); // column -> slot 1..5
+		for (Map.Entry<String, String> entry : colToParType.entrySet()) {
+			if (existingCols.contains(entry.getKey())) {
+				slotCols.put(entry.getKey(), parseSlot(entry.getKey(), entry.getValue()));
+			}
+		}
+
+		// Build dynamic SELECT: id first, then every known column and every slot column that exists
 		List<String> selectCols = new ArrayList<>();
 		selectCols.add(COL_SWRC_ID);
 		for (String knownCol : List.of(COL_SWRC_SP_DENSITY, COL_SWRC_SP_CONDUCTIVITY, COL_SWRC_SP_SPECIFIC_HEAT,
 				COL_SWRC_THETAS, COL_SWRC_THETAR, COL_SWRC_THETA_WP, COL_SWRC_THETA_FC, COL_SWRC_MELTING_T,
-				COL_SWRC_ALPHA, COL_SWRC_N, COL_SWRC_ALPHA_SPECIFIC_STORAGE, COL_SWRC_BETA_SPECIFIC_STORAGE,
-				COL_SWRC_KS)) {
+				COL_SWRC_ALPHA_SPECIFIC_STORAGE, COL_SWRC_BETA_SPECIFIC_STORAGE, COL_SWRC_KS)) {
 			if (existingCols.contains(knownCol)) {
 				selectCols.add(knownCol);
+			}
+		}
+		for (String slotCol : slotCols.keySet()) {
+			if (!selectCols.contains(slotCol)) {
+				selectCols.add(slotCol);
 			}
 		}
 
@@ -542,11 +560,27 @@ public class Whetgeo1DInputsHandler implements AutoCloseable {
 				if (existingCols.contains(COL_SWRC_KS))
 					Ks[idx] = rs.getDouble(colIdx.get(COL_SWRC_KS));
 
-				// Fill parXSWRC via dictionary mapping; absent mappings get NODATA
+				// Fill parXSWRC from the slot columns that have a value in this parameter
+				// set, ex. alpha for a Van Genuchten set and psiD for a Brooks-Corey one.
+				// Slots without a value get NODATA.
+				double[] slotValues = { NODATA, NODATA, NODATA, NODATA, NODATA };
+				String[] slotSources = new String[5];
+				for (Map.Entry<String, Integer> slotCol : slotCols.entrySet()) {
+					double value = rs.getDouble(colIdx.get(slotCol.getKey()));
+					if (rs.wasNull()) {
+						continue;
+					}
+					int slot = slotCol.getValue() - 1;
+					if (slotSources[slot] != null) {
+						throw new IllegalArgumentException("Parameter set " + idx + " has values for both "
+								+ slotSources[slot] + " and " + slotCol.getKey() + ", which fill the same slot par"
+								+ (slot + 1) + ": leave empty the one its retention model does not use.");
+					}
+					slotSources[slot] = slotCol.getKey();
+					slotValues[slot] = value;
+				}
 				for (int p = 1; p <= 5; p++) {
-					String colName = parTypeToCol.get("par" + p);
-					double val = (colName == null || !colIdx.containsKey(colName)) ? NODATA
-							: rs.getDouble(colIdx.get(colName));
+					double val = slotValues[p - 1];
 					switch (p) {
 					case 1 -> par1SWRC[idx] = val;
 					case 2 -> par2SWRC[idx] = val;
@@ -558,6 +592,17 @@ public class Whetgeo1DInputsHandler implements AutoCloseable {
 			}
 			return null;
 		});
+	}
+
+	/**
+	 * @return the slot number 1..5 of a dictionary entry like {@code alpha -> par2}.
+	 */
+	private static int parseSlot(String column, String parType) {
+		if (parType != null && parType.matches("par[1-5]")) {
+			return parType.charAt(3) - '0';
+		}
+		throw new IllegalArgumentException("The dictionary maps " + column + " to " + parType
+				+ ", but the retention curve slots are par1 to par5.");
 	}
 
 	private void readInitialConditions() throws Exception {
@@ -639,6 +684,145 @@ public class Whetgeo1DInputsHandler implements AutoCloseable {
 		Long endMs = (endDate != null) ? fmt.parseDateTime(endDate).getMillis() : null;
 		return new DbTimeseriesIterator(db, tableName, COL_TEMPERATURE_TIMESTAMP, COL_TIMESERIES_VALUE,
 				startMs, endMs, bufferSize);
+	}
+
+	/**
+	 * Which field of this handler feeds which field of the solvers: the handler
+	 * field first, then the solver field names it may go to, the first one the
+	 * solver has wins (the solute solvers call the initial temperature
+	 * {@code temperatureIC}, the others {@code temperature}).
+	 */
+	private static final String[][] SOLVER_FIELDS = { //
+			{ "z", "z" }, //
+			{ "spaceDelta", "spaceDeltaZ" }, //
+			{ "controlVolume", "controlVolume" }, //
+			{ "psi", "psiIC" }, //
+			{ "temperatureIC", "temperature", "temperatureIC" }, //
+			{ "equationStateID", "inEquationStateID" }, //
+			{ "parameterID", "inParameterID" }, //
+			{ "Ks", "ks" }, //
+			{ "thetaS", "thetaS" }, //
+			{ "thetaR", "thetaR" }, //
+			{ "thetaWP", "thetaWP" }, //
+			{ "thetaFC", "thetaFC" }, //
+			{ "par1SWRC", "par1SWRC" }, //
+			{ "par2SWRC", "par2SWRC" }, //
+			{ "par3SWRC", "par3SWRC" }, //
+			{ "par4SWRC", "par4SWRC" }, //
+			{ "par5SWRC", "par5SWRC" }, //
+			{ "alphaSS", "alphaSpecificStorage" }, //
+			{ "betaSS", "betaSpecificStorage" }, //
+			{ "soilParticlesDensity", "soilParticlesDensity" }, //
+			{ "soilParticlesThermalConductivity", "thermalConductivitySoilParticles" }, //
+			{ "soilParticlesSpecificHeatCapacity", "specificThermalCapacitySoilParticles" }, //
+			{ "meltingTemperature", "meltingTemperature" } //
+	};
+
+	/**
+	 * Set on a solver everything this handler read: grid, initial condition and
+	 * soil parameters. Works with any WHETGEO-1D solver: a field is set only if the
+	 * solver has it and the input database provided it. The models, boundary
+	 * conditions and numerics are left to the caller.
+	 *
+	 * @param solver the solver, ex. a {@code RichardsSolver1D}.
+	 * @return the names of the solver fields that were set.
+	 */
+	public List<String> applyTo(Object solver) throws Exception {
+		List<String> setFields = new ArrayList<>();
+		for (String[] mapping : SOLVER_FIELDS) {
+			Object value = Whetgeo1DInputsHandler.class.getField(mapping[0]).get(this);
+			if (value == null) {
+				continue;
+			}
+			for (int i = 1; i < mapping.length; i++) {
+				Field target;
+				try {
+					target = solver.getClass().getField(mapping[i]);
+				} catch (NoSuchFieldException e) {
+					continue;
+				}
+				if (!target.getType().isInstance(value)) {
+					throw new IllegalArgumentException("The solver field " + mapping[i] + " is a "
+							+ target.getType().getSimpleName() + ", but " + mapping[0] + " is a "
+							+ value.getClass().getSimpleName());
+				}
+				target.set(solver, value);
+				setFields.add(mapping[i]);
+				break;
+			}
+		}
+		return setFields;
+	}
+
+	/**
+	 * Find the cell that contains an elevation, ex. to follow the water content
+	 * at a given depth. Zero-thickness cells, like a surface pond, never contain
+	 * one. An elevation on the interface of two cells belongs to the lower one.
+	 *
+	 * @param eta the elevation [m], between the bottom and the top of the grid.
+	 * @return the index of the cell, 0 for the bottom cell.
+	 */
+	public int cellAt(double eta) {
+		for (int i = 0; i < KMAX; i++) {
+			if (etaDual[i + 1] > etaDual[i] && eta >= etaDual[i] && eta <= etaDual[i + 1]) {
+				return i;
+			}
+		}
+		throw new IllegalArgumentException("The elevation " + eta + " is outside of the grid, which goes from "
+				+ etaDual[0] + " to " + etaDual[KMAX] + ".");
+	}
+
+	/**
+	 * Interpolate linearly a profile given at a few elevations, ex. a root density
+	 * profile, on the centres of the soil cells. Zero-thickness cells, like a
+	 * surface pond, are left out.
+	 *
+	 * @param etas    the elevations of the profile points [m], in any order.
+	 * @param values  the values at those points.
+	 * @param outside the value of the cells above or below the profile.
+	 * @return one value per soil cell, from the bottom up as {@link #eta}.
+	 */
+	public double[] profileOnCells(double[] etas, double[] values, double outside) {
+		if (etas.length != values.length || etas.length < 2) {
+			throw new IllegalArgumentException("The profile needs at least two points, with one value each, got "
+					+ etas.length + " elevations and " + values.length + " values.");
+		}
+		Integer[] order = new Integer[etas.length];
+		for (int i = 0; i < order.length; i++) {
+			order[i] = i;
+		}
+		Arrays.sort(order, (a, b) -> Double.compare(etas[a], etas[b]));
+
+		int soilCells = 0;
+		while (soilCells < KMAX && etaDual[soilCells + 1] > etaDual[soilCells]) {
+			soilCells++;
+		}
+		double[] profile = new double[soilCells];
+		for (int cell = 0; cell < soilCells; cell++) {
+			double cellEta = eta[cell];
+			profile[cell] = outside;
+			for (int p = 0; p < order.length - 1; p++) {
+				double etaLow = etas[order[p]];
+				double etaHigh = etas[order[p + 1]];
+				if (cellEta >= etaLow && cellEta <= etaHigh) {
+					double t = etaHigh > etaLow ? (cellEta - etaLow) / (etaHigh - etaLow) : 0.0;
+					profile[cell] = values[order[p]] + t * (values[order[p + 1]] - values[order[p]]);
+					break;
+				}
+			}
+		}
+		return profile;
+	}
+
+	/**
+	 * @return all the solver field names {@link #applyTo(Object)} can set.
+	 */
+	public static List<String> applicableSolverFields() {
+		List<String> names = new ArrayList<>();
+		for (String[] mapping : SOLVER_FIELDS) {
+			names.addAll(Arrays.asList(mapping).subList(1, mapping.length));
+		}
+		return names;
 	}
 
 	/**

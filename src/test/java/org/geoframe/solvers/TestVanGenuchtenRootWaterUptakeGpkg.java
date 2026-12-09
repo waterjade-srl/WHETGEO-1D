@@ -23,6 +23,11 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
 import org.geoframe.whetgeo1d.io.Whetgeo1DInputsHandler;
@@ -105,11 +110,11 @@ public class TestVanGenuchtenRootWaterUptakeGpkg extends WGTestCase {
 		solver.beta0 = -766.45;
 		solver.referenceTemperatureSWRC = 278.15;
 		solver.maxPonding = 0.0;
-		solver.typeClosureEquation = new String[] { "Water Depth", "Van Genuchten" };
-		solver.typeEquationState = new String[] { "Water Depth", "Van Genuchten" };
-		solver.typeUHCModel = new String[] { "", "Mualem Van Genuchten" };
-		solver.typeUHCTemperatureModel = "notemperature";
-		solver.interfaceHydraulicConductivityModel = "max";
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.WATER_DEPTH, SWRC_MODEL.VAN_GENUCHTEN };
+		solver.equationStateModel = new StateEquationModel[] { StateEquationModel.WATER_DEPTH, StateEquationModel.VAN_GENUCHTEN };
+		solver.hydraulicConductivityModel = new CE_MODEL[] { null, CE_MODEL.MUALEM_VAN_GENUCHTEN };
+		solver.hydraulicConductivityTemperatureModel = UHC_TEMPERATURE_MODEL.NOTEMPERATURE;
+		solver.interfaceHydraulicConductivityType = SIC_TYPE.MAX;
 		solver.topBCType = topBC;
 		solver.bottomBCType = bottomBC;
 		solver.delta = 0;
@@ -143,19 +148,7 @@ public class TestVanGenuchtenRootWaterUptakeGpkg extends WGTestCase {
 				var writer = new Whetgeo1DOutputsHandler(outputPath, 500)) {
 			progressMonitor.beginTask(" -> Running test", -1);
 
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
-			writer.parameterID = inputsHandler.parameterID;
-			writer.swrcThetaS = inputsHandler.thetaS;
-			writer.swrcThetaR = inputsHandler.thetaR;
-			writer.swrcKs = inputsHandler.Ks;
-			writer.swrcN = inputsHandler.par1SWRC;
-			writer.swrcAlpha = inputsHandler.par2SWRC;
-			writer.topBCType = topBC.name();
-			writer.bottomBCType = bottomBC.name();
+			writer.describe(inputsHandler, topBC, bottomBC);
 
 			while (topBCIterator.next() && bottomBCIterator.next()) {
 				long timestamp = topBCIterator.timestamp();
@@ -210,6 +203,10 @@ public class TestVanGenuchtenRootWaterUptakeGpkg extends WGTestCase {
 			}
 			progressMonitor.done();
 		}
+
+		// regression against the accepted output of this same run: the column once a
+		// day at 00:00 UTC, to keep the reference small, the scalars at every step
+		assertOutputMatchesReference(outputPath, "Check_VanGenuchtenRootWaterUptake.gpkg", "(timestamp / 3600000) % 24 = 0");
 
 		assertTrue("water volume balance residual too large: " + maxAbsWaterVolumeError,
 				maxAbsWaterVolumeError < 1e-6);

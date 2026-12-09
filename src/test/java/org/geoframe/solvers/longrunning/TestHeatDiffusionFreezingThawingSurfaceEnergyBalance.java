@@ -17,12 +17,20 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package org.geoframe.solvers.toreview;
+package org.geoframe.solvers.longrunning;
 
 import java.io.File;
 import java.nio.file.Files;
 import java.util.HashMap;
 
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceAlbedo.SurfaceAlbedoModel;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceEmissivity.SurfaceEmissivityModel;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceAereodynamicResistance.SurfaceAereodynamicResistanceType;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceWaterVaporResistance.SurfaceWaterVaporResistanceModel;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.solvers.HeatDiffusionSolverWithFreezingThawingWithSurfaceEnergyBalance1D;
@@ -44,7 +52,7 @@ public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalance extends WGTest
 
 
 		String startDate = "2003-01-01 00:00";
-		String endDate = "2004-01-01 00:00";
+		String endDate = "2007-01-01 00:00";
 		int timeStepMinutes = 60;
 		String fId = "ID";
 		
@@ -113,15 +121,15 @@ public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalance extends WGTest
 		solver.surfaceZeroHeightDisplacement = 0.0;
 		solver.inEquationStateID = readNetCDF.equationStateID;
 		solver.inParameterID = readNetCDF.parameterID;
-		solver.typeClosureEquation = new String[] {"VanGenuchtenDallAmico"};
-		solver.typeEquationState = new String[] {"FreezingSoilInternalEnergy"};
-		solver.typeThermalConductivity = new String[] {"Cosenza"};
-		solver.interfaceThermalConductivityModel = "max";
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.VAN_GENUCHTEN_DALL_AMICO };
+		solver.equationStateModel = new StateEquationModel[] { StateEquationModel.FREEZING_SOIL_INTERNAL_ENERGY };
+		solver.thermalConductivityModel = new CE_MODEL[] { CE_MODEL.SOIL_THERMAL_CONDUCTIVITY_COSENZA };
+		solver.interfaceThermalConductivityType = SIC_TYPE.MAX;
 		solver.bottomBCType = bottomBC;
-		solver.surfaceAlbedoType = "Constant";
-		solver.surfaceEmissivityType = "Constant";
-		solver.surfaceAereodynamicResistanceType = "NeutralCondition";
-		solver.surfaceWaterVaporResistanceType = "Feddes";
+		solver.surfaceAlbedoType = SurfaceAlbedoModel.CONSTANT;
+		solver.surfaceEmissivityType = SurfaceEmissivityModel.CONSTANT;
+		solver.surfaceAereodynamicResistanceType = SurfaceAereodynamicResistanceType.NeutralCondition;
+		solver.surfaceWaterVaporResistanceType = SurfaceWaterVaporResistanceModel.FEDDES;
 		solver.h1 = 0.1;
 		solver.h2 = -5;
 		solver.h3 = -15.0;
@@ -215,7 +223,6 @@ public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalance extends WGTest
 		/*
 		 * ASSERT 
 		 */
-		System.out.println("Assert");
 		ReadNetCDFHeatDiffusionOutput1D readTestData = new ReadNetCDFHeatDiffusionOutput1D();
 		readTestData.gridFilename = getRes("/output/Check_heat_diffusion_freezing_thawing_0000.nc");
 		readTestData.read();
@@ -225,9 +232,7 @@ public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalance extends WGTest
 		readSimData.read();
 
 		for(int k=0; k<readSimData.temperature[(readSimData.temperature.length)-1].length; k++) {
-			if(Math.abs(readSimData.temperature[(readSimData.temperature.length)-1][k]-readTestData.temperature[(readTestData.temperature.length)-1][k])>Math.pow(10,-11)) {
-				System.out.println("\n\n\t\tERROR: temperature mismatch");
-			}
+			assertTrue(Math.abs(readSimData.temperature[(readSimData.temperature.length)-1][k]-readTestData.temperature[(readTestData.temperature.length)-1][k])<=Math.pow(10,-11));
 		}
 
 	}

@@ -24,6 +24,11 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
 
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.snowsoil.verification.SyntheticSeason;
@@ -191,11 +196,11 @@ public class SoilWaterDriverTest {
 		solver.beta0 = base.beta0;
 		solver.referenceTemperatureSWRC = base.referenceTemperatureSWRC;
 		solver.maxPonding = base.maxPonding;
-		solver.typeClosureEquation = base.typeClosureEquation;
-		solver.typeEquationState = base.typeEquationState;
-		solver.typeUHCModel = base.typeUHCModel;
-		solver.typeUHCTemperatureModel = base.typeUHCTemperatureModel;
-		solver.interfaceHydraulicConductivityModel = base.interfaceHydraulicConductivityModel;
+		solver.closureEquationModel = base.closureEquationModel;
+		solver.equationStateModel = base.equationStateModel;
+		solver.hydraulicConductivityModel = base.hydraulicConductivityModel;
+		solver.hydraulicConductivityTemperatureModel = base.hydraulicConductivityTemperatureModel;
+		solver.interfaceHydraulicConductivityType = base.interfaceHydraulicConductivityType;
 		solver.topBCType = base.topBCType;
 		solver.bottomBCType = base.bottomBCType;
 		solver.tTimeStep = base.tTimeStep;
@@ -230,11 +235,11 @@ public class SoilWaterDriverTest {
 		solver.beta0 = -766.45;
 		solver.referenceTemperatureSWRC = 278.15;
 		solver.maxPonding = 0.0;
-		solver.typeClosureEquation = new String[] { "Van Genuchten" };
-		solver.typeEquationState = new String[] { "Van Genuchten" };
-		solver.typeUHCModel = new String[] { "Mualem Van Genuchten" };
-		solver.typeUHCTemperatureModel = "notemperature";
-		solver.interfaceHydraulicConductivityModel = "max";
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.VAN_GENUCHTEN };
+		solver.equationStateModel = new StateEquationModel[] { StateEquationModel.VAN_GENUCHTEN };
+		solver.hydraulicConductivityModel = new CE_MODEL[] { CE_MODEL.MUALEM_VAN_GENUCHTEN };
+		solver.hydraulicConductivityTemperatureModel = UHC_TEMPERATURE_MODEL.NOTEMPERATURE;
+		solver.interfaceHydraulicConductivityType = SIC_TYPE.MAX;
 		solver.topBCType = RichardsBoundaryConditionType.TOP_NEUMANN;
 		solver.bottomBCType = RichardsBoundaryConditionType.BOTTOM_FREE_DRAINAGE;
 		solver.tTimeStep = 3600;

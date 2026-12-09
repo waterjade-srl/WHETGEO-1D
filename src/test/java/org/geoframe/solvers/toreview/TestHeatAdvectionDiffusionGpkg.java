@@ -24,6 +24,11 @@ import java.nio.file.Path;
 import java.util.Date;
 import java.util.Map;
 
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
@@ -87,16 +92,16 @@ public class TestHeatAdvectionDiffusionGpkg extends WGTestCase {
 		solver.betaSpecificStorage = inputsHandler.betaSS;
 		solver.inEquationStateID = inputsHandler.equationStateID;
 		solver.inParameterID = inputsHandler.parameterID;
-		solver.typeClosureEquation = new String[] { "Water depth", "Van Genuchten" };
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.WATER_DEPTH, SWRC_MODEL.VAN_GENUCHTEN };
 
-		solver.typeRichardsEquationState = new String[] { "Water depth", "Van Genuchten" };
-		solver.typeUHCModel = new String[] { "", "Mualem Van Genuchten" };
-		solver.interfaceHydraulicConductivityModel = "max";
-		solver.typeUHCTemperatureModel = "notemperature";
+		solver.richardsEquationStateModel = new StateEquationModel[] { StateEquationModel.WATER_DEPTH, StateEquationModel.VAN_GENUCHTEN };
+		solver.hydraulicConductivityModel = new CE_MODEL[] { null, CE_MODEL.MUALEM_VAN_GENUCHTEN };
+		solver.interfaceHydraulicConductivityType = SIC_TYPE.MAX;
+		solver.hydraulicConductivityTemperatureModel = UHC_TEMPERATURE_MODEL.NOTEMPERATURE;
 
-		solver.typeInternalEnergyEquationState = new String[] { "Water heat capacity", "SoilHeatCapacity" };
-		solver.typeThermalConductivity = new String[] { "Water", "Cosenza" };
-		solver.interfaceThermalConductivityModel = "max";
+		solver.internalEnergyEquationStateModel = new StateEquationModel[] { StateEquationModel.WATER_HEAT_CAPACITY, StateEquationModel.SOIL_HEAT_CAPACITY };
+		solver.thermalConductivityModel = new CE_MODEL[] { CE_MODEL.WATER_THERMAL_CONDUCTIVITY, CE_MODEL.SOIL_THERMAL_CONDUCTIVITY_COSENZA };
+		solver.interfaceThermalConductivityType = SIC_TYPE.MAX;
 		solver.topRichardsBCType = topRichardsBC;
 		solver.bottomRichardsBCType = bottomRichardsBC;
 		solver.topInternalEnergyBCType = topInternalEnergyBC;
@@ -117,11 +122,9 @@ public class TestHeatAdvectionDiffusionGpkg extends WGTestCase {
 
 			writer.writeIntervalMinutes = 60 * 24; // write every day
 
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
+			// two pairs of boundary conditions (Richards and internal energy), but the output
+			// metadata holds one top and one bottom type: left empty
+			writer.describe(inputsHandler, null, null);
 
 			int iterCount = 0;
 			while (topInternalEnergyBCIter.next()) {
@@ -158,9 +161,9 @@ public class TestHeatAdvectionDiffusionGpkg extends WGTestCase {
 				db.open(outputsPath);
 				String sql = """
 						SELECT eta, avg(temperature), avg(water_suction), avg(theta)
-						FROM output_state
-						WHERE eta = (SELECT min(eta) FROM output_state)
-						   OR eta = (SELECT max(eta) FROM output_state)
+						FROM geoframe_whetgeo1d_output_state
+						WHERE eta = (SELECT min(eta) FROM geoframe_whetgeo1d_output_state)
+						   OR eta = (SELECT max(eta) FROM geoframe_whetgeo1d_output_state)
 						GROUP BY eta
 						order by eta
 						""";

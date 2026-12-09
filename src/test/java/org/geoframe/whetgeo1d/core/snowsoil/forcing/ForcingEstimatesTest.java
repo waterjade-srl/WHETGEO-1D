@@ -121,8 +121,8 @@ public class ForcingEstimatesTest {
 		double e = 400.0; // Pa
 		assertEquals(0.23 + 0.484 * Math.pow(e / t, 1.0 / 8.0),
 				IncomingLongwave.ClearSkyEmissivity.KONZELMANN_1994.emissivity(e, t), 1e-15);
-		assertEquals(IncomingLongwave.ClearSkyEmissivity.KONZELMANN_1994, org.geoframe.whetgeo1d.core.utils.EnumUtils
-				.fromString(IncomingLongwave.ClearSkyEmissivity.class, "Konzelmann 1994"));
+		assertEquals(IncomingLongwave.ClearSkyEmissivity.KONZELMANN_1994, org.geoframe.whetgeo1d.core.snowsoil.ModelNames
+				.parse(IncomingLongwave.ClearSkyEmissivity.class, "Konzelmann 1994"));
 	}
 
 	@Test
